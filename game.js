@@ -4,7 +4,9 @@ const byId = id => document.getElementById(id);
 const vocabulary = Object.entries(WORD_LISTS).flatMap(([grade, text]) =>
   text.trim().split('\n').map(line => {
     const [word, meaning] = line.trim().split('|');
-    return { grade, word, meaning, occurrenceCount: 0, errorCount: 0 };
+    // 括號是補充說明，只顯示、不用打：「dad (father)」打完 dad 就過關。
+    const target = word.split('(')[0].trim();
+    return { grade, word, target, meaning, occurrenceCount: 0, errorCount: 0 };
   }));
 
 const currentWord = byId('current-word');
@@ -51,9 +53,9 @@ function nextWord() {
   activeWord = pickWord(matching);
   activeWord.occurrenceCount += 1;
   typedCount = 0;
-  currentWord.replaceChildren(...[...activeWord.word].map(letter => {
+  currentWord.replaceChildren(...[...activeWord.word].map((letter, index) => {
     const span = document.createElement('span');
-    span.className = 'word-letter';
+    span.className = index < activeWord.target.length ? 'word-letter' : 'word-extra';
     span.textContent = letter;
     return span;
   }));
@@ -66,8 +68,8 @@ let nextWordTimer;
 
 function typeLetter(key) {
   // 單字已打完、正在等下一題時，多按的鍵不算錯。
-  if (typedCount === activeWord.word.length) return;
-  if (key.toLowerCase() !== activeWord.word[typedCount].toLowerCase()) {
+  if (typedCount === activeWord.target.length) return;
+  if (key.toLowerCase() !== activeWord.target[typedCount].toLowerCase()) {
     activeWord.errorCount += 1;
     wordStatus.textContent = '字母不符，請依序輸入上方單字';
     renderWeights();
@@ -75,8 +77,8 @@ function typeLetter(key) {
   }
   currentWord.children[typedCount].classList.add('correct');
   typedCount += 1;
-  if (typedCount < activeWord.word.length) {
-    wordStatus.textContent = `已完成 ${typedCount} / ${activeWord.word.length} 個字母`;
+  if (typedCount < activeWord.target.length) {
+    wordStatus.textContent = `已完成 ${typedCount} / ${activeWord.target.length} 個字母`;
     return;
   }
   wordStatus.textContent = '答對了！準備下一個單字…';

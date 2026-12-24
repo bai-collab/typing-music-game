@@ -44,6 +44,7 @@ body { margin:0; background:#0b191d; line-height:1.5; font-family:'DM Sans',sans
 .word-english { color:#c9f36b; font-size:clamp(30px,5vw,52px); font-weight:800; letter-spacing:-.04em; }
 .word-letter { color:#94aba9; transition:color .16s, text-shadow .16s; }
 .word-letter.correct { color:#c9f36b; text-shadow:0 0 18px #c9f36b99; }
+.word-extra { color:#94aba9; font-size:.6em; font-weight:500; }
 .word-meaning { margin-top:5px; color:#eaf5f2; font-size:18px; }
 .word-status { min-height:18px; margin-top:10px; color:#94aba9; font-size:12px; }
 .readout { min-height:74px; border-top:1px solid #385155; }
