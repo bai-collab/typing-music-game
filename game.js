@@ -21,6 +21,8 @@ const NEXT_WORD_DELAY = 650;
 let gameStarted = false;
 let activeWord;
 let typedCount = 0;
+let wordStartedAt;
+let wrongKeys = 0;
 
 // 打錯一次加 2，出現一次減 1；數字越大越先出現。
 const weightOf = item => item.errorCount * 2 - item.occurrenceCount;
@@ -53,6 +55,8 @@ function nextWord() {
   activeWord = pickWord(matching);
   activeWord.occurrenceCount += 1;
   typedCount = 0;
+  wrongKeys = 0;
+  wordStartedAt = Date.now();
   currentWord.replaceChildren(...[...activeWord.word].map((letter, index) => {
     const span = document.createElement('span');
     span.className = index < activeWord.target.length ? 'word-letter' : 'word-extra';
@@ -71,6 +75,7 @@ function typeLetter(key) {
   if (typedCount === activeWord.target.length) return;
   if (key.toLowerCase() !== activeWord.target[typedCount].toLowerCase()) {
     activeWord.errorCount += 1;
+    wrongKeys += 1;
     wordStatus.textContent = '字母不符，請依序輸入上方單字';
     renderWeights();
     return;
@@ -81,8 +86,21 @@ function typeLetter(key) {
     wordStatus.textContent = `已完成 ${typedCount} / ${activeWord.target.length} 個字母`;
     return;
   }
+  addRecord({
+    studentId: studentIdInput.value,
+    grade: activeWord.grade,
+    word: activeWord.word,
+    seconds: Math.round((Date.now() - wordStartedAt) / 1000),
+    errors: wrongKeys,
+  });
   wordStatus.textContent = '答對了！準備下一個單字…';
   nextWordTimer = setTimeout(nextWord, NEXT_WORD_DELAY);
+}
+
+function showRecordStatus(ok) {
+  if (!RECORD_URL) studentIdHelp.textContent = '已開始遊戲，直接用鍵盤輸入下方單字';
+  else if (ok) studentIdHelp.textContent = '已開始遊戲；完成的單字會送到老師的試算表';
+  else studentIdHelp.textContent = '紀錄暫時送不出去，會自動重試；請先不要關掉網頁';
 }
 
 byId('start-game').addEventListener('click', () => {
@@ -95,7 +113,7 @@ byId('start-game').addEventListener('click', () => {
   for (const id of ['vocabulary-panel', 'keyboard-panel', 'game-footer']) byId(id).classList.remove('hidden');
   byId('start-game').classList.add('hidden');
   studentIdInput.readOnly = true;
-  studentIdHelp.textContent = '已開始遊戲，直接用鍵盤輸入下方單字';
+  showRecordStatus(true);
   nextWord();
 });
 
