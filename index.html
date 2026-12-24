@@ -15,8 +15,8 @@
    <h1 class="title">讓每一次敲擊，都變成音樂。</h1>
    <p class="description">按下實體鍵盤，或點擊下方任一按鍵。從 Esc、Enter 到方向鍵，每一鍵都有自己的聲音。</p>
    <div class="login">
-    <label for="student-id">班級座號</label> <input id="student-id" type="text" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="例如 30106" autocomplete="off" aria-describedby="student-id-help" required>
-    <p id="student-id-help">請輸入五碼，例如三甲六號請輸入 30106</p>
+    <label for="student-id">班級座號＋生日</label> <input id="student-id" type="text" inputmode="numeric" maxlength="10" placeholder="例如 30100_0817" autocomplete="off" aria-describedby="student-id-help" required>
+    <p id="student-id-help">先打五碼班級座號，再打生日的月和日各兩碼。例如座號 30100、8 月 17 日生日：30100_0817</p>
     <button id="start-game" type="button" class="sound-button">開始打字遊戲</button>
    </div>
   </header>

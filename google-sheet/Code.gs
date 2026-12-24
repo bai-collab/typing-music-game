@@ -8,6 +8,8 @@
 const SHEET_NAME = '學生紀錄';
 const HEADERS = ['班級座號', '最後練習時間', '完成次數', '打錯次數', '單字紀錄', '最長連續全對'];
 const MAX_BATCH = 50;
+// 登入碼是「班級座號_生日四碼」，例如 30100_0817；改版前只有五碼座號，舊網頁還會送，所以也收。
+const STUDENT_ID = /^\d{5}(_\d{4})?$/;
 const MAX_CELL = 49000; // Google 試算表一格最多 50000 字
 
 function doPost(e) {
@@ -27,7 +29,7 @@ function doPost(e) {
 
 // 給遊戲的圖鑑用：只回傳練過哪些單字、最長連續全對幾個字，不回傳打錯次數和時間。
 function readProgress(studentId) {
-  if (!/^\d{5}$/.test(studentId)) throw new Error('座號不對');
+  if (!STUDENT_ID.test(studentId)) throw new Error('登入碼不對');
   const none = { words: [], bestStreak: 0 };
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
   if (!sheet) return none;
@@ -44,7 +46,7 @@ function readRecord(record, now) {
   const r = record || {};
   const studentId = String(r.studentId);
   const word = String(r.word);
-  if (!/^\d{5}$/.test(studentId)) return null;
+  if (!STUDENT_ID.test(studentId)) return null;
   if (!/^[A-Za-z][A-Za-z0-9 '().\/-]{0,39}$/.test(word)) return null;
   if (![r.secondsAgo, r.seconds, r.errors].every(n => Number.isInteger(n) && n >= 0)) return null;
   const streak = r.streak === undefined ? 0 : r.streak; // 還開著舊版網頁的學生不會送這一項
@@ -134,7 +136,7 @@ function reply(data) {
   return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
 }
 
-// 用瀏覽器打開部署網址時會看到這行字。改版後看到「第 3 版」才代表更新成功。
+// 用瀏覽器打開部署網址時會看到這行字。改版後看到「第 4 版」才代表更新成功。
 function doGet() {
-  return ContentService.createTextOutput('打字音樂遊戲的紀錄服務正常（第 3 版：可以讀回圖鑑進度）');
+  return ContentService.createTextOutput('打字音樂遊戲的紀錄服務正常（第 4 版：登入碼加上生日）');
 }

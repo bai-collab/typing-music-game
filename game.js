@@ -23,6 +23,7 @@ const album = createAlbum(openedAt => { wordStartedAt += Date.now() - Math.max(o
 
 const NEXT_WORD_DELAY = 650;
 let gameStarted = false;
+let studentId = '';
 let activeWord;
 let typedCount = 0;
 let wordStartedAt;
@@ -94,7 +95,7 @@ function typeLetter(key) {
   }
   streak = wrongKeys ? 0 : streak + 1;
   addRecord({
-    studentId: studentIdInput.value,
+    studentId,
     grade: activeWord.grade,
     word: activeWord.word,
     seconds: Math.round((Date.now() - wordStartedAt) / 1000),
@@ -113,23 +114,39 @@ function showRecordStatus(ok) {
   else studentIdHelp.textContent = '紀錄暫時送不出去，會自動重試；請先不要關掉網頁';
 }
 
-byId('start-game').addEventListener('click', () => {
-  if (!/^\d{5}$/.test(studentIdInput.value)) {
-    studentIdHelp.textContent = '請輸入五碼數字後再開始遊戲';
+// 登入碼格式不對時，回傳要告訴學生的話。用閏年檢查，2 月 29 日才會過。
+function loginProblem(code) {
+  if (!/^\d{5}_\d{4}$/.test(code)) return '請打滿九個數字：五碼班級座號，加上生日的月和日各兩碼';
+  const month = Number(code.slice(6, 8)), day = Number(code.slice(8));
+  const date = new Date(2024, month - 1, day);
+  if (date.getMonth() !== month - 1 || date.getDate() !== day) return '生日好像打錯了：月和日各兩碼，8 月 17 日是 0817';
+  return '';
+}
+
+byId('start-game').addEventListener('click', async () => {
+  const problem = loginProblem(studentIdInput.value);
+  if (problem) {
+    studentIdHelp.textContent = problem;
     studentIdInput.focus();
     return;
   }
+  studentId = studentIdInput.value;
+  studentIdInput.value = `${studentId.slice(0, 6)}••••`; // 上課時旁邊的人看不到生日
   gameStarted = true;
   for (const id of ['vocabulary-panel', 'keyboard-panel', 'game-footer']) byId(id).classList.remove('hidden');
   byId('start-game').classList.add('hidden');
   studentIdInput.readOnly = true;
   showRecordStatus(true);
-  album.load(studentIdInput.value);
   nextWord();
+  if (await album.load(studentId)) {
+    studentIdHelp.textContent = '這組座號和生日還沒有紀錄。以前玩過的話，可能是打錯了，請重新整理網頁再輸入一次';
+  }
 });
 
 studentIdInput.addEventListener('input', () => {
-  studentIdInput.value = studentIdInput.value.replace(/\D/g, '').slice(0, 5);
+  // 底線自動補上，學生只要打數字。
+  const digits = studentIdInput.value.replace(/\D/g, '').slice(0, 9);
+  studentIdInput.value = digits.length > 5 ? `${digits.slice(0, 5)}_${digits.slice(5)}` : digits;
 });
 
 gradeSelect.append(...Object.keys(WORD_LISTS).map(grade => new Option(grade, grade)));
