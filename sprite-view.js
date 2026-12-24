@@ -8,7 +8,6 @@ const LIGHT = [-0.45, 0.5, 0.74];     // 光從左前上方來，不跟著物件
 const SECONDS_PER_TURN = 9;
 const START_ANGLE = -0.5;
 const SWING = 0.6;                     // 左右擺動時，最多轉多少
-const JUMP_TIME = 500;
 
 const spriteCache = new Map();
 
@@ -99,12 +98,14 @@ function toggleSpin() {
 }
 
 // 在一張畫布上顯示單字的圖。show 傳入沒有圖的字時，畫布會收起來。
-function createSpriteView(canvas) {
+// facing 是一開始從哪個角度看；不寫就照每張圖自己的設定。只能左右擺動的圖不受影響。
+function createSpriteView(canvas, facing) {
   canvas.width = SPRITE_W;
   canvas.height = SPRITE_H;
   canvas.title = '點一下可以轉動或停止';
   canvas.addEventListener('click', toggleSpin);
-  let name = null, turn = 0, jumpedAt = -Infinity, frame = 0, lastDraw = 0;
+  let name = null, turn = 0, frame = 0, lastDraw = 0;
+  const view = () => facing === undefined || SPRITES[name].swing ? angleOf(name, turn) : facing + turn;
 
   function tick(now) {
     frame = requestAnimationFrame(tick);
@@ -114,8 +115,7 @@ function createSpriteView(canvas) {
     const box = canvas.getBoundingClientRect();
     if (box.bottom < 0 || box.top > window.innerHeight) return; // 捲到畫面外就不用畫
     turn += Math.min(passed, 100) / 1000 / SECONDS_PER_TURN * Math.PI * 2;
-    const jump = Math.max(0, Math.min(1, (now - jumpedAt) / JUMP_TIME));
-    drawSprite(canvas, name, angleOf(name, turn), Math.sin(jump * Math.PI) * 4);
+    drawSprite(canvas, name, view());
   }
 
   return {
@@ -125,10 +125,8 @@ function createSpriteView(canvas) {
       canvas.hidden = !name;
       if (!name) return;
       turn = 0;
-      jumpedAt = -Infinity;
-      drawSprite(canvas, name, angleOf(name, turn));
+      drawSprite(canvas, name, view());
       frame = requestAnimationFrame(tick);
     },
-    jump() { jumpedAt = performance.now(); },
   };
 }

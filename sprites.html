@@ -26,18 +26,19 @@
   <script src="sprites/wear-body.js"></script>
   <script src="sprites/places.js"></script>
   <script src="sprites/numbers-colors.js"></script>
+  <script src="sprites/battle.js"></script>
   <script src="sprite-view.js"></script>
   <script>
     const meanings = new Map(Object.values(WORD_LISTS).flatMap(text => text.trim().split('\n')).map(line => line.split('|')));
     const names = Object.keys(SPRITES);
-    document.getElementById('count').textContent = names.length;
+    document.getElementById('count').textContent = names.filter(name => meanings.has(name)).length;
     for (const name of names) {
       const figure = document.createElement('figure');
       const canvas = document.createElement('canvas');
       const caption = document.createElement('figcaption');
       const word = document.createElement('b');
       word.textContent = name;
-      caption.append(word, ' ', meanings.get(name) ?? '（單字表裡沒有這個字）');
+      caption.append(word, ' ', meanings.get(name) ?? (name.startsWith('@') ? '（對戰用）' : '（單字表裡沒有這個字）'));
       figure.append(canvas, caption);
       document.getElementById('list').append(figure);
       createSpriteView(canvas).show(name);

@@ -22,7 +22,7 @@ function render(name, angle, lift) {
 const problems = [];
 for (const [name, { size, at }] of Object.entries(SPRITES)) {
   const say = text => problems.push(`${name}：${text}`);
-  if (!words.has(name)) say('單字表裡沒有這個字');
+  if (!name.startsWith('@') && !words.has(name)) say('單字表裡沒有這個字');
   if (size.some(n => !Number.isInteger(n) || n < 1 || n > 30)) { say(`size ${size} 要是 1～30 的整數`); continue; }
   const [w, d, h] = size, bad = new Set();
   let count = 0, bottom = false;

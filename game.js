@@ -16,13 +16,13 @@ const studentIdHelp = byId('student-id-help');
 const gradeSelect = byId('grade-select');
 const weightToggle = byId('weight-toggle');
 const weightPanel = byId('weight-panel');
-const wordSprite = createSpriteView(byId('word-sprite'));
 
 // 看圖鑑、佈置房間的時間不算進這個字的作答秒數。
 const resume = openedAt => { wordStartedAt += Date.now() - Math.max(openedAt, wordStartedAt); };
 const album = createAlbum(resume);
 const roomPanel = createRoomPanel(album.progress, resume, room => queueRoom(studentId, room));
 const showRoomStatus = roomPanel.showStatus;
+const battle = createBattle({ onRestart: () => nextWord(), playTone: frequency => playNote(frequency) });
 
 const NEXT_WORD_DELAY = 650;
 let gameStarted = false;
@@ -73,7 +73,7 @@ function nextWord() {
     return span;
   }));
   byId('current-meaning').textContent = activeWord.meaning;
-  wordSprite.show(activeWord.word);
+  battle.meet(activeWord);
   wordStatus.textContent = `請輸入英文單字 · 本篩選共有 ${matching.length} 個單字`;
   renderWeights();
 }
@@ -82,16 +82,20 @@ let nextWordTimer;
 
 function typeLetter(key) {
   // 單字已打完、正在等下一題時，多按的鍵不算錯。
-  if (typedCount === activeWord.target.length) return;
+  if (typedCount === activeWord.target.length || battle.isOver()) return;
   if (key.toLowerCase() !== activeWord.target[typedCount].toLowerCase()) {
     activeWord.errorCount += 1;
     wrongKeys += 1;
-    wordStatus.textContent = '字母不符，請依序輸入上方單字';
+    const attacked = battle.miss(activeWord);
+    if (battle.isOver()) wordStatus.textContent = '血量用完了…';
+    else if (attacked) wordStatus.textContent = `對手氣炸了，攻擊你！剩下 ${battle.hp()} 格血`;
+    else wordStatus.textContent = '字母不符，對手更生氣了！請依序輸入上方單字';
     renderWeights();
     return;
   }
   currentWord.children[typedCount].classList.add('correct');
   typedCount += 1;
+  const effectName = battle.hit();
   if (typedCount < activeWord.target.length) {
     wordStatus.textContent = `已完成 ${typedCount} / ${activeWord.target.length} 個字母`;
     return;
@@ -105,9 +109,9 @@ function typeLetter(key) {
     errors: wrongKeys,
     streak,
   });
-  wordSprite.jump();
+  const healed = !wrongKeys && battle.clean(streak);
   const isNew = album.collect(activeWord.word, streak);
-  wordStatus.textContent = isNew ? '答對了！收進圖鑑，準備下一個單字…' : '答對了！準備下一個單字…';
+  wordStatus.textContent = `${effectName}擊倒對手！${isNew ? '收進圖鑑。' : ''}${healed ? `連續 ${streak} 個字沒打錯，補 1 格血！` : ''}準備下一個單字…`;
   nextWordTimer = setTimeout(nextWord, NEXT_WORD_DELAY);
 }
 
@@ -224,7 +228,7 @@ function release(code) {
 
 window.addEventListener('keydown', event => {
   if (!gameStarted || event.target === gradeSelect || document.querySelector('dialog[open]')) return;
-  if (event.key.length === 1) typeLetter(event.key);
+  if (event.key.length === 1 && !event.repeat) typeLetter(event.key); // 按著不放不算一直打
   if (!buttons.has(event.code)) return;
   event.preventDefault();
   if (!event.repeat) press(event.code);

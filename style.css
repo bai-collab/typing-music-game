@@ -43,7 +43,7 @@ body { margin:0; background:#0b191d; line-height:1.5; font-family:'DM Sans',sans
 .word-display { margin-top:18px; padding:18px 20px; border-left:3px solid #c9f36b; background:#12272b; border-radius:12px; }
 .word-english { color:#c9f36b; font-size:clamp(30px,5vw,52px); font-weight:800; letter-spacing:-.04em; }
 .word-letter { color:#94aba9; transition:color .16s, text-shadow .16s; }
-.word-letter.correct { color:#c9f36b; text-shadow:0 0 18px #c9f36b99; }
+.word-letter.correct { color:#c9f36b; text-shadow:0 0 3px #12272b,0 0 18px #c9f36b99; }
 .word-extra { color:#94aba9; font-size:.6em; font-weight:500; }
 .word-meaning { margin-top:5px; color:#eaf5f2; font-size:18px; }
 .word-status { min-height:18px; margin-top:10px; color:#94aba9; font-size:12px; }
@@ -52,11 +52,34 @@ body { margin:0; background:#0b191d; line-height:1.5; font-family:'DM Sans',sans
 @media(max-width:700px) { .keyboard-frame { border-radius:20px; } .keyboard-layout { margin-left:0; } }
 @media(prefers-reduced-motion:reduce) { .music-key,.sound-button { transition:none; } }
 
-/* 單字右邊的 2.5D 圖。高度固定，有圖沒圖切換時下面的鍵盤才不會跳動 */
-.word-display { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:204px; padding-block:6px; }
-.word-sprite { flex:none; width:192px; height:192px; margin-right:24px; image-rendering:pixelated; cursor:pointer; }
+/* 對戰區：左邊單字、中間玩家、右邊對手，特效蓋在最上面。高度固定，換字時下面的鍵盤才不會跳動 */
+.word-display { position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:16px; min-height:262px; padding-block:12px; overflow:hidden; }
+.battle-word { position:relative; z-index:1; min-width:0; text-shadow:0 0 4px #12272b,0 0 8px #12272b; }
+.fighter { flex:none; width:192px; height:238px; display:flex; flex-direction:column; justify-content:flex-end; }
+.word-sprite { flex:none; width:192px; height:192px; image-rendering:pixelated; cursor:pointer; }
+#player-sprite { cursor:default; }
+#player-sprite.down { transform:rotate(-90deg) translateX(-20px); filter:grayscale(1); }
+.battle-fx { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated; pointer-events:none; }
+.meter { display:flex; align-items:center; gap:6px; height:22px; color:#eaf5f2; font-size:12px; font-weight:700; white-space:nowrap; }
+.track { flex:1; height:12px; border:2px solid #0b191d; border-radius:6px; background:#0b191d; overflow:hidden; }
+.track div { height:100%; border-radius:3px; }
+.track .hp { background:#6fcf4c; }
+.track .anger { background:#ff9a2e; }
+.track .anger.hot { background:#ff4d4d; }
+.meter span:last-child { width:44px; text-align:right; }
+.hearts { display:flex; justify-content:center; gap:6px; height:22px; }
+.hearts i { width:20px; height:18px; background:#3a4f52; clip-path:polygon(50% 100%,0 45%,0 18%,18% 0,38% 0,50% 16%,62% 0,82% 0,100% 18%,100% 45%); }
+.hearts i.full { background:#ff4d6a; }
+.fighter:nth-of-type(3) { justify-self:end; }
+.combo { height:22px; color:#ffd23f; font-size:15px; font-weight:800; text-align:center; }
+.over-dialog { width:min(520px,92vw); padding-top:26px; }
+.over-dialog p { margin-top:12px; }
+.over-dialog b { color:#c9f36b; }
+.over-dialog ul { margin:0 0 20px; padding-left:20px; }
+.over-dialog button { padding:10px 24px; font-weight:700; }
+.over-dialog button:disabled { opacity:.5; }
 .word-sprite[hidden] { display:none; }
-@media(max-width:700px) { .word-display { flex-direction:column; align-items:flex-start; justify-content:center; min-height:314px; } .word-sprite { align-self:center; margin-right:0; } }
+@media(max-width:700px) { .word-display { grid-template-columns:1fr 1fr; justify-items:center; gap:8px; min-height:314px; padding-inline:8px; } .battle-word { grid-column:1 / -1; justify-self:start; padding-left:12px; } .fighter:nth-of-type(3) { justify-self:center; } .fighter { width:min(136px,100%); height:184px; } .word-sprite { width:100%; height:auto; aspect-ratio:1; } }
 
 /* 版面與文字（取自原網站實際顯示的字級與顏色） */
 .page-header { margin-bottom:36px; }

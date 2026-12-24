@@ -29,12 +29,22 @@
     </div>
     <label class="grade-control" for="grade-select"><span>年級</span> <select id="grade-select" aria-label="選擇年級"><option value="all">全部</option></select></label>
    </div>
-   <div class="word-display" aria-live="polite">
-    <div>
+   <div id="battle" class="word-display">
+    <div class="battle-word" aria-live="polite">
      <p id="current-word" class="word-english" aria-label="目前單字">載入單字中…</p>
      <p id="current-meaning" class="word-meaning"></p>
     </div>
-    <canvas id="word-sprite" class="word-sprite" aria-hidden="true" hidden></canvas>
+    <div class="fighter">
+     <div id="player-hp" class="hearts" role="img"></div>
+     <p id="combo" class="combo"></p>
+     <canvas id="player-sprite" class="word-sprite" aria-hidden="true"></canvas>
+    </div>
+    <div class="fighter">
+     <div class="meter"><span>血量</span><div class="track"><div id="enemy-hp" class="hp"></div></div><span id="enemy-hp-text"></span></div>
+     <div class="meter"><span>怒氣</span><div class="track"><div id="enemy-anger" class="anger"></div></div><span id="enemy-anger-text"></span></div>
+     <canvas id="word-sprite" class="word-sprite" aria-hidden="true" hidden></canvas>
+    </div>
+    <canvas id="battle-fx" class="battle-fx" aria-hidden="true"></canvas>
    </div>
    <p id="word-status" class="word-status" role="status">請直接輸入上方英文單字</p>
    <button id="album-open" type="button" class="sound-button">我的圖鑑 <span id="album-count"></span></button>
@@ -232,6 +242,13 @@
  <ul id="badge-list" class="badge-list"></ul>
  <div id="album-groups"></div>
 </dialog>
+<dialog id="over-dialog" class="album over-dialog" aria-labelledby="over-heading">
+ <h2 id="over-heading" class="vocabulary-heading">魔法師倒下了，休息一下再來！</h2>
+ <p>這一回合打倒 <b id="over-defeated"></b> 個對手，最長連擊 <b id="over-combo"></b> 下。圖鑑和房間都還在，打過的字也都有存。</p>
+ <h3>再練練這幾個字</h3>
+ <ul id="over-words"></ul>
+ <button id="over-again" type="button" class="sound-button">再玩一次</button>
+</dialog>
 <dialog id="room-dialog" class="album room-dialog" aria-labelledby="room-heading">
  <div class="album-topline">
   <h2 id="room-heading" class="vocabulary-heading">我的房間</h2>
@@ -270,7 +287,10 @@
   <script src="sprites/wear-body.js"></script>
   <script src="sprites/places.js"></script>
   <script src="sprites/numbers-colors.js"></script>
+  <script src="sprites/battle.js"></script>
   <script src="sprite-view.js"></script>
+  <script src="effects.js"></script>
+  <script src="battle.js"></script>
   <script src="album.js"></script>
   <script src="room.js"></script>
   <script src="room-panel.js"></script>
