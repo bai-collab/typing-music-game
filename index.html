@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>打字音樂遊戲｜完整鍵盤</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="style.css" rel="stylesheet">
+</head>
+<body>
+<main class="stage">
+ <div class="shell">
+  <header class="page-header">
+   <p class="eyebrow">SOUND / TYPE / PLAY</p>
+   <h1 class="title">讓每一次敲擊，都變成音樂。</h1>
+   <p class="description">按下實體鍵盤，或點擊下方任一按鍵。從 Esc、Enter 到方向鍵，每一鍵都有自己的聲音。</p>
+   <div class="login">
+    <label for="student-id">班級座號</label> <input id="student-id" type="text" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="例如 30106" autocomplete="off" aria-describedby="student-id-help" required>
+    <p id="student-id-help">請輸入五碼，例如三甲六號請輸入 30106</p>
+    <button id="start-game" type="button" class="sound-button">開始打字遊戲</button>
+   </div>
+  </header>
+  <section id="vocabulary-panel" class="vocabulary-panel hidden" aria-labelledby="vocabulary-heading">
+   <div class="vocabulary-topline">
+    <div>
+     <p class="vocabulary-kicker">WORD BANK / SHEET</p>
+     <h2 id="vocabulary-heading" class="vocabulary-heading">今日單字</h2>
+    </div>
+    <label class="grade-control" for="grade-select"><span>年級</span> <select id="grade-select" aria-label="選擇年級"><option value="all">全部</option></select></label>
+   </div>
+   <div class="word-display" aria-live="polite">
+    <p id="current-word" class="word-english" aria-label="目前單字">載入單字中…</p>
+    <p id="current-meaning" class="word-meaning"></p>
+   </div>
+   <p id="word-status" class="word-status" role="status">請直接輸入上方英文單字</p>
+   <button id="weight-toggle" type="button" class="sound-button" aria-expanded="false">查看單字權重</button>
+   <div id="weight-panel" class="hidden" aria-live="polite">
+    <table>
+     <thead>
+      <tr>
+       <th>單字</th>
+       <th>年級</th>
+       <th>錯誤次數</th>
+       <th>目前權重</th>
+      </tr>
+     </thead>
+     <tbody id="weight-body"></tbody>
+    </table>
+   </div>
+  </section>
+  <section id="keyboard-panel" class="keyboard-frame hidden" aria-label="互動音樂鍵盤">
+   <div class="keyboard-topline">
+    <div>
+     <h2 class="keyboard-heading">完整音樂鍵盤</h2>
+     <p class="keyboard-hint">可使用實體鍵盤；在手機上左右滑動查看全部按鍵</p>
+    </div>
+    <button id="sound-toggle" type="button" class="sound-button" aria-pressed="false"> <span id="sound-on">♪ 聲音開啟</span> <span id="sound-off" class="hidden">♪ 聲音關閉</span> </button>
+   </div>
+   <div class="key-scroll" aria-label="可點擊的完整虛擬鍵盤" tabindex="0">
+    <div class="keyboard-layout">
+     <div class="key-block">
+      <div class="key-row">
+       <button type="button" data-code="Escape" class="music-key">Esc</button>
+       <span class="gap-key"></span>
+       <button type="button" data-code="F1" class="music-key">F1</button>
+       <button type="button" data-code="F2" class="music-key">F2</button>
+       <button type="button" data-code="F3" class="music-key">F3</button>
+       <button type="button" data-code="F4" class="music-key">F4</button>
+       <span class="gap-key"></span>
+       <button type="button" data-code="F5" class="music-key">F5</button>
+       <button type="button" data-code="F6" class="music-key">F6</button>
+       <button type="button" data-code="F7" class="music-key">F7</button>
+       <button type="button" data-code="F8" class="music-key">F8</button>
+       <span class="gap-key"></span>
+       <button type="button" data-code="F9" class="music-key">F9</button>
+       <button type="button" data-code="F10" class="music-key">F10</button>
+       <button type="button" data-code="F11" class="music-key">F11</button>
+       <button type="button" data-code="F12" class="music-key">F12</button>
+      </div>
+      <div class="key-row">
+       <button type="button" data-code="Backquote" class="music-key">` ~</button>
+       <button type="button" data-code="Digit1" class="music-key">1</button>
+       <button type="button" data-code="Digit2" class="music-key">2</button>
+       <button type="button" data-code="Digit3" class="music-key">3</button>
+       <button type="button" data-code="Digit4" class="music-key">4</button>
+       <button type="button" data-code="Digit5" class="music-key">5</button>
+       <button type="button" data-code="Digit6" class="music-key">6</button>
+       <button type="button" data-code="Digit7" class="music-key">7</button>
+       <button type="button" data-code="Digit8" class="music-key">8</button>
+       <button type="button" data-code="Digit9" class="music-key">9</button>
+       <button type="button" data-code="Digit0" class="music-key">0</button>
+       <button type="button" data-code="Minus" class="music-key">- _</button>
+       <button type="button" data-code="Equal" class="music-key">= +</button>
+       <button type="button" data-code="Backspace" class="music-key wide-2">Backspace</button>
+      </div>
+      <div class="key-row">
+       <button type="button" data-code="Tab" class="music-key wide-15">Tab</button>
+       <button type="button" data-code="KeyQ" class="music-key">Q</button>
+       <button type="button" data-code="KeyW" class="music-key">W</button>
+       <button type="button" data-code="KeyE" class="music-key">E</button>
+       <button type="button" data-code="KeyR" class="music-key">R</button>
+       <button type="button" data-code="KeyT" class="music-key">T</button>
+       <button type="button" data-code="KeyY" class="music-key">Y</button>
+       <button type="button" data-code="KeyU" class="music-key">U</button>
+       <button type="button" data-code="KeyI" class="music-key">I</button>
+       <button type="button" data-code="KeyO" class="music-key">O</button>
+       <button type="button" data-code="KeyP" class="music-key">P</button>
+       <button type="button" data-code="BracketLeft" class="music-key">[ {</button>
+       <button type="button" data-code="BracketRight" class="music-key">] }</button>
+       <button type="button" data-code="Backslash" class="music-key wide-15">\ |</button>
+      </div>
+      <div class="key-row">
+       <button type="button" data-code="CapsLock" class="music-key wide-175">Caps Lock</button>
+       <button type="button" data-code="KeyA" class="music-key">A</button>
+       <button type="button" data-code="KeyS" class="music-key">S</button>
+       <button type="button" data-code="KeyD" class="music-key">D</button>
+       <button type="button" data-code="KeyF" class="music-key">F</button>
+       <button type="button" data-code="KeyG" class="music-key">G</button>
+       <button type="button" data-code="KeyH" class="music-key">H</button>
+       <button type="button" data-code="KeyJ" class="music-key">J</button>
+       <button type="button" data-code="KeyK" class="music-key">K</button>
+       <button type="button" data-code="KeyL" class="music-key">L</button>
+       <button type="button" data-code="Semicolon" class="music-key">; :</button>
+       <button type="button" data-code="Quote" class="music-key">' "</button>
+       <button type="button" data-code="Enter" class="music-key wide-225">Enter ↵</button>
+      </div>
+      <div class="key-row">
+       <button type="button" data-code="ShiftLeft" class="music-key wide-225">Shift</button>
+       <button type="button" data-code="KeyZ" class="music-key">Z</button>
+       <button type="button" data-code="KeyX" class="music-key">X</button>
+       <button type="button" data-code="KeyC" class="music-key">C</button>
+       <button type="button" data-code="KeyV" class="music-key">V</button>
+       <button type="button" data-code="KeyB" class="music-key">B</button>
+       <button type="button" data-code="KeyN" class="music-key">N</button>
+       <button type="button" data-code="KeyM" class="music-key">M</button>
+       <button type="button" data-code="Comma" class="music-key">, &lt;</button>
+       <button type="button" data-code="Period" class="music-key">. &gt;</button>
+       <button type="button" data-code="Slash" class="music-key">/ ?</button>
+       <button type="button" data-code="ShiftRight" class="music-key wide-175">Shift</button>
+      </div>
+      <div class="key-row">
+       <button type="button" data-code="ControlLeft" class="music-key wide-125">Ctrl</button>
+       <button type="button" data-code="MetaLeft" class="music-key wide-125">Win / ⌘</button>
+       <button type="button" data-code="AltLeft" class="music-key wide-125">Alt</button>
+       <button type="button" data-code="Space" class="music-key space-key">Space</button>
+       <button type="button" data-code="AltRight" class="music-key wide-125">Alt</button>
+       <button type="button" data-code="MetaRight" class="music-key wide-125">Win / ⌘</button>
+       <button type="button" data-code="ContextMenu" class="music-key wide-125">Menu</button>
+       <button type="button" data-code="ControlRight" class="music-key wide-125">Ctrl</button>
+      </div>
+     </div>
+     <div class="key-block nav-block" aria-label="導覽鍵與方向鍵">
+      <div class="key-row">
+       <button type="button" data-code="PrintScreen" class="music-key">PrtSc</button>
+       <button type="button" data-code="ScrollLock" class="music-key">ScrLk</button>
+       <button type="button" data-code="Pause" class="music-key">Pause</button>
+      </div>
+      <div class="key-row">
+       <button type="button" data-code="Insert" class="music-key">Insert</button>
+       <button type="button" data-code="Home" class="music-key">Home</button>
+       <button type="button" data-code="PageUp" class="music-key">PgUp</button>
+      </div>
+      <div class="key-row">
+       <button type="button" data-code="Delete" class="music-key">Delete</button>
+       <button type="button" data-code="End" class="music-key">End</button>
+       <button type="button" data-code="PageDown" class="music-key">PgDn</button>
+      </div>
+      <div class="key-row"></div>
+      <div class="key-row">
+       <span class="gap-key" style="width:49px"></span>
+       <button type="button" data-code="ArrowUp" class="music-key">↑</button>
+      </div>
+      <div class="key-row">
+       <button type="button" data-code="ArrowLeft" class="music-key">←</button>
+       <button type="button" data-code="ArrowDown" class="music-key">↓</button>
+       <button type="button" data-code="ArrowRight" class="music-key">→</button>
+      </div>
+     </div>
+     <div class="key-block" aria-label="數字鍵盤">
+      <div class="key-row">
+       <span class="gap-key" style="width:217px"></span>
+      </div>
+      <div class="num-grid">
+       <button type="button" data-code="NumLock" class="music-key">Num</button>
+       <button type="button" data-code="NumpadDivide" class="music-key">/</button>
+       <button type="button" data-code="NumpadMultiply" class="music-key">×</button>
+       <button type="button" data-code="NumpadSubtract" class="music-key">−</button>
+       <button type="button" data-code="Numpad7" class="music-key">7</button>
+       <button type="button" data-code="Numpad8" class="music-key">8</button>
+       <button type="button" data-code="Numpad9" class="music-key">9</button>
+       <button type="button" data-code="NumpadAdd" class="music-key span-two-rows">+</button>
+       <button type="button" data-code="Numpad4" class="music-key">4</button>
+       <button type="button" data-code="Numpad5" class="music-key">5</button>
+       <button type="button" data-code="Numpad6" class="music-key">6</button>
+       <button type="button" data-code="Numpad1" class="music-key">1</button>
+       <button type="button" data-code="Numpad2" class="music-key">2</button>
+       <button type="button" data-code="Numpad3" class="music-key">3</button>
+       <button type="button" data-code="NumpadEnter" class="music-key span-two-rows">Enter</button>
+       <button type="button" data-code="Numpad0" class="music-key span-two-cols">0</button>
+       <button type="button" data-code="NumpadDecimal" class="music-key">.</button>
+      </div>
+     </div>
+    </div>
+   </div>
+   <div class="readout">
+    <div class="pulse-line" aria-hidden="true"></div>
+    <div>
+     <p class="readout-label">現在播放</p>
+     <p id="current-note" aria-live="polite">準備好開始了嗎？</p>
+    </div>
+   </div>
+  </section>
+  <footer class="hidden" id="game-footer">
+   <p>跟著自己的節拍，自由演奏。</p>
+  </footer>
+ </div>
+</main>
+  <script src="words.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

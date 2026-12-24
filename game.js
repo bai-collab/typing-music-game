@@ -1,0 +1,209 @@
+const byId = id => document.getElementById(id);
+
+// ---------- 單字練習 ----------
+const vocabulary = Object.entries(WORD_LISTS).flatMap(([grade, text]) =>
+  text.trim().split('\n').map(line => {
+    const [word, meaning] = line.trim().split('|');
+    return { grade, word, meaning, occurrenceCount: 0, errorCount: 0 };
+  }));
+
+const currentWord = byId('current-word');
+const wordStatus = byId('word-status');
+const studentIdInput = byId('student-id');
+const studentIdHelp = byId('student-id-help');
+const gradeSelect = byId('grade-select');
+const weightToggle = byId('weight-toggle');
+const weightPanel = byId('weight-panel');
+
+const NEXT_WORD_DELAY = 650;
+let gameStarted = false;
+let activeWord;
+let typedCount = 0;
+
+// 打錯一次加 2，出現一次減 1；數字越大越先出現。
+const weightOf = item => item.errorCount * 2 - item.occurrenceCount;
+
+function matchingWords() {
+  const grade = gradeSelect.value;
+  return vocabulary.filter(item => grade === 'all' || item.grade === grade);
+}
+
+function pickWord(items) {
+  const highest = Math.max(...items.map(weightOf));
+  const candidates = items.filter(item => weightOf(item) === highest);
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+function renderWeights() {
+  if (weightPanel.classList.contains('hidden')) return;
+  const rows = matchingWords().sort((a, b) => weightOf(b) - weightOf(a)).map(item => {
+    const row = document.createElement('tr');
+    for (const value of [item.word, item.grade, item.errorCount, weightOf(item)]) {
+      row.insertCell().textContent = value;
+    }
+    return row;
+  });
+  byId('weight-body').replaceChildren(...rows);
+}
+
+function nextWord() {
+  const matching = matchingWords();
+  activeWord = pickWord(matching);
+  activeWord.occurrenceCount += 1;
+  typedCount = 0;
+  currentWord.replaceChildren(...[...activeWord.word].map(letter => {
+    const span = document.createElement('span');
+    span.className = 'word-letter';
+    span.textContent = letter;
+    return span;
+  }));
+  byId('current-meaning').textContent = activeWord.meaning;
+  wordStatus.textContent = `請輸入英文單字 · 本篩選共有 ${matching.length} 個單字`;
+  renderWeights();
+}
+
+let nextWordTimer;
+
+function typeLetter(key) {
+  // 單字已打完、正在等下一題時，多按的鍵不算錯。
+  if (typedCount === activeWord.word.length) return;
+  if (key.toLowerCase() !== activeWord.word[typedCount].toLowerCase()) {
+    activeWord.errorCount += 1;
+    wordStatus.textContent = '字母不符，請依序輸入上方單字';
+    renderWeights();
+    return;
+  }
+  currentWord.children[typedCount].classList.add('correct');
+  typedCount += 1;
+  if (typedCount < activeWord.word.length) {
+    wordStatus.textContent = `已完成 ${typedCount} / ${activeWord.word.length} 個字母`;
+    return;
+  }
+  wordStatus.textContent = '答對了！準備下一個單字…';
+  nextWordTimer = setTimeout(nextWord, NEXT_WORD_DELAY);
+}
+
+byId('start-game').addEventListener('click', () => {
+  if (!/^\d{5}$/.test(studentIdInput.value)) {
+    studentIdHelp.textContent = '請輸入五碼數字後再開始遊戲';
+    studentIdInput.focus();
+    return;
+  }
+  gameStarted = true;
+  for (const id of ['vocabulary-panel', 'keyboard-panel', 'game-footer']) byId(id).classList.remove('hidden');
+  byId('start-game').classList.add('hidden');
+  studentIdInput.readOnly = true;
+  studentIdHelp.textContent = '已開始遊戲，直接用鍵盤輸入下方單字';
+  nextWord();
+});
+
+studentIdInput.addEventListener('input', () => {
+  studentIdInput.value = studentIdInput.value.replace(/\D/g, '').slice(0, 5);
+});
+
+gradeSelect.append(...Object.keys(WORD_LISTS).map(grade => new Option(grade, grade)));
+gradeSelect.addEventListener('change', () => {
+  clearTimeout(nextWordTimer);
+  gradeSelect.blur(); // 選完年級把焦點還給遊戲，才能直接打字
+  nextWord();
+});
+
+weightToggle.addEventListener('click', () => {
+  const isHidden = weightPanel.classList.toggle('hidden');
+  weightToggle.setAttribute('aria-expanded', String(!isHidden));
+  renderWeights();
+});
+
+// ---------- 音樂鍵盤 ----------
+const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const keyButtons = [...document.querySelectorAll('.music-key')];
+const buttons = new Map(keyButtons.map(button => [button.dataset.code, button]));
+const held = new Set();
+const readout = byId('current-note');
+let audioContext;
+let muted = false;
+
+// 依畫面上的按鍵順序，從中央 C 起每鍵高半音，每 36 鍵（三個八度）循環一次。
+function noteFor(code) {
+  const semitone = keyButtons.indexOf(buttons.get(code)) % 36;
+  return {
+    label: NOTE_NAMES[semitone % 12] + (4 + Math.floor(semitone / 12)),
+    frequency: 261.63 * 2 ** (semitone / 12),
+  };
+}
+
+function playNote(frequency) {
+  if (muted) return;
+  try {
+    audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (audioContext.state === 'suspended') audioContext.resume();
+    const now = audioContext.currentTime;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.type = 'triangle';
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.18, now + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now + 0.47);
+  } catch {
+    readout.textContent = '無法播放聲音；按鍵燈光仍可使用';
+  }
+}
+
+function press(code) {
+  if (held.has(code)) return;
+  const button = buttons.get(code);
+  const note = noteFor(code);
+  held.add(code);
+  button.classList.add('active');
+  readout.textContent = `${button.innerText.trim()} · ${note.label}`;
+  playNote(note.frequency);
+}
+
+function release(code) {
+  held.delete(code);
+  buttons.get(code)?.classList.remove('active');
+}
+
+window.addEventListener('keydown', event => {
+  if (!gameStarted || event.target === gradeSelect) return;
+  if (event.key.length === 1) typeLetter(event.key);
+  if (!buttons.has(event.code)) return;
+  event.preventDefault();
+  if (!event.repeat) press(event.code);
+});
+window.addEventListener('keyup', event => {
+  if (!held.has(event.code)) return;
+  event.preventDefault();
+  release(event.code);
+});
+window.addEventListener('blur', () => [...held].forEach(release));
+
+keyButtons.forEach(button => {
+  const { code } = button.dataset;
+  button.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    press(code);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    button.addEventListener(type, () => release(code));
+  }
+  // 輔助工具觸發的點擊沒有 pointer 事件，另外補上。
+  button.addEventListener('click', event => {
+    if (event.detail !== 0) return;
+    press(code);
+    setTimeout(() => release(code), 180);
+  });
+});
+
+byId('sound-toggle').addEventListener('click', event => {
+  muted = !muted;
+  event.currentTarget.setAttribute('aria-pressed', String(muted));
+  byId('sound-on').classList.toggle('hidden', muted);
+  byId('sound-off').classList.toggle('hidden', !muted);
+});
