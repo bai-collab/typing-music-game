@@ -92,13 +92,13 @@ body { margin:0; background:#0b191d; line-height:1.5; font-family:'DM Sans',sans
 @media(max-width:700px) { .keyboard-frame { padding:20px; } }
 
 /* 圖鑑與徽章 */
-#album-open { margin-top:16px; margin-right:8px; padding:8px 16px; font-weight:600; }
+#album-open,#room-open { margin-top:16px; margin-right:8px; padding:8px 16px; font-weight:600; }
 #album-count { color:#c9f36b; }
 .album { scrollbar-color:#486164 transparent; width:min(1080px,94vw); max-height:90vh; padding:0 26px 30px; border:1px solid #385155; border-radius:24px; background:#203b3d; color:var(--ink); }
 .album::backdrop { background:#071315cc; }
 .album-topline { position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between; margin:0 -26px; padding:18px 26px; background:#203b3d; }
 .album-topline h2 { margin:0; }
-#album-close { padding:8px 20px; font-weight:600; }
+#album-close,#room-close { padding:8px 20px; font-weight:600; }
 .album-note { color:#b2c8c2; font-size:14px; }
 .album h3 { margin:24px 0 10px; color:#c9f36b; font-size:18px; }
 .badge-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:12px; margin:0; padding:0; list-style:none; }

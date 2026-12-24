@@ -35,17 +35,46 @@ async function sendRecords() {
   }
 }
 
-// 讀回這個學生以前練過的單字，給圖鑑用。座號放在內容裡，不放在網址上。
+// 讀回這個學生以前練過的單字和房間的擺設。座號放在內容裡，不放在網址上。
 async function loadProgress(studentId) {
-  if (!RECORD_URL) return { words: [], bestStreak: 0 };
+  if (!RECORD_URL) return { words: [], bestStreak: 0, room: null };
   const response = await fetch(RECORD_URL, { method: 'POST', body: JSON.stringify({ progressOf: studentId }) });
   const result = await response.json();
   if (!result.ok) throw new Error(result.error);
   return result;
 }
 
+// ---------- 房間 ----------
+let roomToSend = null;
+let roomSending = false;
+
+// 只記最新的擺設，過一會兒再送；學生連續搬東西時不會每搬一次就送一次。
+function queueRoom(studentId, room) {
+  if (RECORD_URL) roomToSend = JSON.stringify({ roomOf: studentId, room });
+}
+
+async function sendRoom() {
+  if (roomSending || !roomToSend) return;
+  roomSending = true;
+  const body = roomToSend;
+  try {
+    await sendRecords(); // 新學生要先有作答紀錄，試算表才有地方存房間
+    const response = await fetch(RECORD_URL, { method: 'POST', body, keepalive: true });
+    const result = await response.json();
+    if (!result.ok) throw new Error(result.error);
+    if (roomToSend === body) roomToSend = null;
+    showRoomStatus(true);
+  } catch (error) {
+    console.warn('房間沒有存成功，稍後重試', error);
+    showRoomStatus(false);
+  } finally {
+    roomSending = false;
+  }
+}
+
 if (RECORD_URL) {
   setInterval(sendRecords, SEND_INTERVAL);
+  setInterval(sendRoom, SEND_INTERVAL);
   // 關掉網頁前，把還沒送的一次送出；正在送的那一批交給 keepalive 完成。
   window.addEventListener('pagehide', () => {
     const rest = sending ? pending.slice(MAX_BATCH) : pending;
@@ -53,5 +82,6 @@ if (RECORD_URL) {
       navigator.sendBeacon(RECORD_URL, toBody(rest.slice(i, i + MAX_BATCH)));
     }
     pending = [];
+    if (roomToSend) navigator.sendBeacon(RECORD_URL, roomToSend);
   });
 }

@@ -111,15 +111,15 @@ function createAlbum(onClose) {
     toastTimer = setTimeout(() => toast.classList.remove('show'), TOAST_TIME);
   }
 
-  // 回傳 true 代表讀到了，但這位學生還沒有任何紀錄。
+  // 回傳讀到的進度；讀不到時回傳 null。
   async function load(studentId, tries = LOAD_TRIES) {
     note.textContent = '正在讀取以前的進度…';
-    let isFirstTime = false;
+    let saved = null;
     try {
-      const { words, bestStreak } = await loadProgress(studentId);
+      saved = await loadProgress(studentId);
+      const { words, bestStreak } = saved;
       for (const word of words) if (allWords.has(word)) progress.done.add(word);
       progress.best = Math.max(progress.best, bestStreak);
-      isFirstTime = Boolean(RECORD_URL) && !words.length;
       note.textContent = '打完單字就能收進圖鑑；還沒打過的只看得到黑影。';
     } catch (error) {
       console.warn('讀不到圖鑑進度', error);
@@ -131,7 +131,7 @@ function createAlbum(onClose) {
     }
     update();
     ready = true;
-    return isFirstTime;
+    return saved;
   }
 
   find('album-open').addEventListener('click', () => {
@@ -148,7 +148,7 @@ function createAlbum(onClose) {
 
   return {
     load,
-    isOpen: () => dialog.open,
+    progress,
     // 完成一個字；回傳是不是第一次收進圖鑑。
     collect(word, streak) {
       const isNew = cards.has(word) && !progress.done.has(word);

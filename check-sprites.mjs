@@ -15,7 +15,7 @@ return { SPRITES, WORD_LISTS, SPRITE_W, SPRITE_H, drawSprite };`)({ matchMedia: 
 const words = new Set(Object.values(WORD_LISTS).flatMap(text => text.trim().split('\n').map(line => line.split('|')[0].trim())));
 function render(name, angle, lift) {
   let pixels;
-  drawSprite({ getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: image => { pixels = image.data; } }) }, name, angle, lift);
+  drawSprite({ getContext: () => ({ createImageData: (width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }), putImageData: image => { pixels = image.data; } }) }, name, angle, lift);
   return pixels;
 }
 

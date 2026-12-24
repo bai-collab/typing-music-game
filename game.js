@@ -18,8 +18,11 @@ const weightToggle = byId('weight-toggle');
 const weightPanel = byId('weight-panel');
 const wordSprite = createSpriteView(byId('word-sprite'));
 
-// 看圖鑑的時間不算進這個字的作答秒數。
-const album = createAlbum(openedAt => { wordStartedAt += Date.now() - Math.max(openedAt, wordStartedAt); });
+// 看圖鑑、佈置房間的時間不算進這個字的作答秒數。
+const resume = openedAt => { wordStartedAt += Date.now() - Math.max(openedAt, wordStartedAt); };
+const album = createAlbum(resume);
+const roomPanel = createRoomPanel(album.progress, resume, room => queueRoom(studentId, room));
+const showRoomStatus = roomPanel.showStatus;
 
 const NEXT_WORD_DELAY = 650;
 let gameStarted = false;
@@ -138,7 +141,9 @@ byId('start-game').addEventListener('click', async () => {
   studentIdInput.readOnly = true;
   showRecordStatus(true);
   nextWord();
-  if (await album.load(studentId)) {
+  const saved = await album.load(studentId);
+  roomPanel.load(saved);
+  if (RECORD_URL && saved && !saved.words.length) {
     studentIdHelp.textContent = '這組座號和生日還沒有紀錄。以前玩過的話，可能是打錯了，請重新整理網頁再輸入一次';
   }
 });
@@ -218,7 +223,7 @@ function release(code) {
 }
 
 window.addEventListener('keydown', event => {
-  if (!gameStarted || event.target === gradeSelect || album.isOpen()) return;
+  if (!gameStarted || event.target === gradeSelect || document.querySelector('dialog[open]')) return;
   if (event.key.length === 1) typeLetter(event.key);
   if (!buttons.has(event.code)) return;
   event.preventDefault();

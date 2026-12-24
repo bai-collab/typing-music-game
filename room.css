@@ -1,0 +1,27 @@
+/* 我的房間 */
+.room-layout { display:grid; grid-template-columns:minmax(0,1.9fr) minmax(280px,1fr); gap:20px; align-items:start; }
+.room-dialog { width:min(1240px,96vw); }
+.room-dialog h3:first-child { margin-top:0; }
+#room-open:disabled { opacity:.5; cursor:default; }
+.room-stage { position:relative; container-type:inline-size; }
+.room-stage canvas { display:block; width:100%; image-rendering:pixelated; touch-action:manipulation; }
+.room-wall { position:absolute; inset:0; pointer-events:none; }
+.room-badge { position:absolute; display:grid; place-items:center; width:7cqw; height:7cqw; padding:0; border:.35cqw solid #fff6c4; border-radius:50%; background:#e8b93c; color:#3b2a05; font-size:2.1cqw; font-weight:800; pointer-events:auto; box-shadow:.2cqw .4cqw 0 #0004; }
+.room-badge.left { transform:translate(-50%,-50%) skewY(-24deg) scaleX(.8); }
+.room-badge.right { transform:translate(-50%,-50%) skewY(24deg) scaleX(.8); }
+.room-tools { display:flex; flex-wrap:wrap; align-items:center; gap:10px; min-height:44px; margin-top:12px; }
+.room-tools p { flex:1 1 240px; }
+.room-tools button { padding:8px 18px; font-weight:600; }
+.room-count { color:#c9f36b; font-weight:700; }
+.room-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(78px,1fr)); gap:8px; max-height:420px; margin-top:12px; padding:3px; overflow:auto; scrollbar-color:#486164 transparent; }
+.room-list button { display:flex; flex-direction:column; align-items:center; padding:4px 2px 8px; border:2px solid transparent; border-radius:12px; background:#3b5b5e; font-size:13px; overflow-wrap:anywhere; }
+.room-list canvas { width:64px; height:64px; }
+.room-list button:hover { background:#4a6d70; }
+.room-list button.placed { background:#294246; color:#94aba9; }
+.room-list button.placed canvas { opacity:.35; }
+.room-list button.active { border-color:#c9f36b; }
+.room-list button:disabled { opacity:.45; cursor:default; }
+.room-badges { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.room-badges button { padding:5px 12px; border:2px solid #fff6c4; border-radius:999px; background:#e8b93c; color:#3b2a05; font-size:13px; font-weight:700; }
+.room-badges button.placed { border-color:#516669; background:#294246; color:#94aba9; }
+@media(max-width:860px) { .room-layout { grid-template-columns:minmax(0,1fr); } .room-list { max-height:300px; } }

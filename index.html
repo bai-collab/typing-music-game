@@ -6,6 +6,7 @@
   <title>打字音樂遊戲｜完整鍵盤</title>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
   <link href="style.css" rel="stylesheet">
+  <link href="room.css" rel="stylesheet">
 </head>
 <body>
 <main class="stage">
@@ -37,6 +38,7 @@
    </div>
    <p id="word-status" class="word-status" role="status">請直接輸入上方英文單字</p>
    <button id="album-open" type="button" class="sound-button">我的圖鑑 <span id="album-count"></span></button>
+   <button id="room-open" type="button" class="sound-button" disabled>我的房間</button>
    <button id="weight-toggle" type="button" class="sound-button" aria-expanded="false">查看單字權重</button>
    <div id="weight-panel" class="hidden" aria-live="polite">
     <table>
@@ -230,6 +232,34 @@
  <ul id="badge-list" class="badge-list"></ul>
  <div id="album-groups"></div>
 </dialog>
+<dialog id="room-dialog" class="album room-dialog" aria-labelledby="room-heading">
+ <div class="album-topline">
+  <h2 id="room-heading" class="vocabulary-heading">我的房間</h2>
+  <button id="room-close" type="button" class="sound-button">回去打字</button>
+ </div>
+ <div class="room-layout">
+  <section aria-label="房間">
+   <div class="room-stage">
+    <canvas id="room" role="img" aria-label="斜看的小房間"></canvas>
+    <div id="room-wall" class="room-wall"></div>
+   </div>
+   <div class="room-tools">
+    <p id="room-hint" role="status"></p>
+    <button id="room-turn" type="button" class="sound-button">轉方向</button>
+    <button id="room-back" type="button" class="sound-button">收回</button>
+   </div>
+   <p id="room-status" class="album-note" role="status"></p>
+  </section>
+  <section aria-label="我的收藏">
+   <h3>我的徽章</h3>
+   <p id="room-badge-note" class="album-note"></p>
+   <div id="room-badges" class="room-badges"></div>
+   <h3>我的收藏</h3>
+   <p class="album-note"><span id="room-rule"></span><span id="room-count" class="room-count"></span></p>
+   <div id="room-list" class="room-list"></div>
+  </section>
+ </div>
+</dialog>
   <script src="words.js"></script>
   <script src="record.js"></script>
   <script src="sprites.js"></script>
@@ -242,6 +272,8 @@
   <script src="sprites/numbers-colors.js"></script>
   <script src="sprite-view.js"></script>
   <script src="album.js"></script>
+  <script src="room.js"></script>
+  <script src="room-panel.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

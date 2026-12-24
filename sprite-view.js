@@ -52,33 +52,37 @@ function angleOf(name, turn) {
 }
 
 function drawSprite(canvas, name, angle, lift = 0) {
-  const { cells, height } = buildSprite(name);
   const context = canvas.getContext('2d');
   const image = context.createImageData(SPRITE_W, SPRITE_H);
   const near = new Float32Array(SPRITE_W * SPRITE_H).fill(-Infinity);
-  const cos = Math.cos(angle), sin = Math.sin(angle);
-  const floor = SPRITE_H / 2 + height * TILT_COS * DOT / 2; // 整個物件上下置中
-  const pixels = image.data;
+  const floor = SPRITE_H / 2 + buildSprite(name).height * TILT_COS * DOT / 2; // 整個物件上下置中
+  paintSprite(image, near, name, angle, { dot: DOT, x: SPRITE_W / 2, y: floor - lift * DOT });
+  context.putImageData(image, 0, 0);
+}
 
-  for (const cell of cells) {
+// 把一個物件畫進 image，底部中心在 (x, y)。near 記每一點目前畫的東西有多近，近的才蓋得過遠的；
+// 同一張圖要放好幾個物件時，back 是這個物件離觀看的人多近，onDot 會收到每個畫上去的點。
+function paintSprite({ data: pixels, width, height }, near, name, angle, { dot, x: midX, y: floor, back = 0, onDot }) {
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  for (const cell of buildSprite(name).cells) {
     const x = cos * cell.x - sin * cell.y, y = sin * cell.x + cos * cell.y;
-    const depth = y * TILT_COS + cell.z * TILT_SIN;
+    const depth = (y + back) * TILT_COS + cell.z * TILT_SIN;
     const facing = (cos * cell.nx - sin * cell.ny) * LIGHT[0] + (sin * cell.nx + cos * cell.ny) * LIGHT[1] + cell.nz * LIGHT[2];
     const light = Math.round((0.72 + 0.4 * facing) * cell.shade * 8) / 8; // 亮度分成幾階，才像像素圖
-    const left = Math.round(SPRITE_W / 2 + x * DOT) - 1, top = Math.round(floor + (y * TILT_SIN - cell.z * TILT_COS - lift) * DOT) - 2;
-    for (let py = Math.max(0, top); py < Math.min(SPRITE_H, top + DOT + 1); py++) {
-      for (let px = Math.max(0, left); px < Math.min(SPRITE_W, left + DOT + 1); px++) {
-        const i = py * SPRITE_W + px;
+    const left = Math.round(midX + x * dot) - 1, top = Math.round(floor + (y * TILT_SIN - cell.z * TILT_COS) * dot) - 2;
+    for (let py = Math.max(0, top); py < Math.min(height, top + dot + 1); py++) {
+      for (let px = Math.max(0, left); px < Math.min(width, left + dot + 1); px++) {
+        const i = py * width + px;
         if (near[i] >= depth) continue;
         near[i] = depth;
         pixels[i * 4] = cell.r * light;
         pixels[i * 4 + 1] = cell.g * light;
         pixels[i * 4 + 2] = cell.b * light;
         pixels[i * 4 + 3] = 255;
+        if (onDot) onDot(i);
       }
     }
   }
-  context.putImageData(image, 0, 0);
 }
 
 // 要不要轉：沒選過就照電腦的「減少動畫」設定；點一下圖可以切換，並記在這台電腦。
