@@ -1,12 +1,14 @@
 /**
- * 打字音樂遊戲：把作答紀錄寫進這份試算表。
+ * 打字音樂遊戲：把作答紀錄寫進這份試算表，一個學生一列。
+ * 「單字紀錄」欄是 JSON，每個單字累計一筆，例如：
+ *   {"cat":{"次數":2,"打錯":1,"秒數":8}}
  * 下一行讓這支程式只能碰這一份試算表，不能碰你其他的檔案。
  * @OnlyCurrentDoc
  */
-const SHEET_NAME = '作答紀錄';
-const HEADERS = ['完成時間', '班級座號', '年級', '單字', '秒數', '打錯次數'];
+const SHEET_NAME = '學生紀錄';
+const HEADERS = ['班級座號', '最後練習時間', '完成次數', '打錯次數', '單字紀錄'];
 const MAX_BATCH = 50;
-const MAX_ROWS = 200000;
+const MAX_CELL = 49000; // Google 試算表一格最多 50000 字
 
 function doPost(e) {
   try {
@@ -14,44 +16,81 @@ function doPost(e) {
     if (!Array.isArray(records) || records.length < 1 || records.length > MAX_BATCH) throw new Error('筆數不對');
     // 格式不對的那幾筆跳過，其他照樣寫入。
     const now = Date.now();
-    const rows = records.map(record => toRow(record, now)).filter(row => row);
-    if (rows.length) writeRows(rows);
-    return reply({ ok: true, skipped: records.length - rows.length });
+    const valid = records.map(record => readRecord(record, now)).filter(record => record);
+    const saved = valid.length ? saveRecords(valid) : 0;
+    return reply({ ok: true, skipped: records.length - saved });
   } catch (error) {
     return reply({ ok: false, error: error.message });
   }
 }
 
 // 網址是公開的，任何人都能送資料進來，所以格式不對的一律不收。
-// 年級和單字都不能用「=」開頭，不會變成公式。
-function toRow(record, now) {
+function readRecord(record, now) {
   const r = record || {};
   const studentId = String(r.studentId);
-  const grade = String(r.grade);
   const word = String(r.word);
   if (!/^\d{5}$/.test(studentId)) return null;
-  if (!/^[\u4e00-\u9fffA-Za-z0-9]{1,10}$/.test(grade)) return null;
   if (!/^[A-Za-z][A-Za-z0-9 '().\/-]{0,39}$/.test(word)) return null;
   if (![r.secondsAgo, r.seconds, r.errors].every(n => Number.isInteger(n) && n >= 0)) return null;
-  return [new Date(now - Math.min(r.secondsAgo, 86400) * 1000), studentId, grade, word,
-    Math.min(r.seconds, 86400), Math.min(r.errors, 9999)];
+  return {
+    studentId,
+    word,
+    finishedAt: new Date(now - Math.min(r.secondsAgo, 86400) * 1000),
+    seconds: Math.min(r.seconds, 86400),
+    errors: Math.min(r.errors, 9999),
+  };
 }
 
-// 全班同時送也要一批一批寫，才不會互相蓋掉。
-function writeRows(rows) {
+// 全班同時送也要排隊寫，才不會互相蓋掉。回傳實際存進去的筆數。
+function saveRecords(records) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     const sheet = getSheet();
-    const next = sheet.getLastRow() + 1;
-    if (next + rows.length > MAX_ROWS) throw new Error('試算表已滿，請另存舊紀錄');
-    // 座號、年級、單字設成純文字，避免被改成數字或日期。
-    sheet.getRange(next, 2, rows.length, 3).setNumberFormat('@');
-    sheet.getRange(next, 1, rows.length, HEADERS.length).setValues(rows);
+    const ids = sheet.getRange(1, 1, sheet.getLastRow(), 1).getValues().map(row => String(row[0]));
+    let saved = 0;
+    for (const studentId of new Set(records.map(r => r.studentId))) {
+      const mine = records.filter(r => r.studentId === studentId);
+      let index = ids.indexOf(studentId);
+      const isNew = index < 0;
+      if (isNew) index = ids.length;
+      const oldRow = isNew ? null : sheet.getRange(index + 1, 1, 1, HEADERS.length).getValues()[0];
+      const newRow = mergeRow(studentId, oldRow, mine);
+      if (!newRow) continue;
+      if (isNew) ids.push(studentId);
+      sheet.getRange(index + 1, 1).setNumberFormat('@');
+      sheet.getRange(index + 1, 1, 1, HEADERS.length).setValues([newRow]);
+      saved += mine.length;
+    }
     SpreadsheetApp.flush();
+    return saved;
   } finally {
     lock.releaseLock();
   }
+}
+
+// 把新的作答加進這個學生原本的紀錄。原本的 JSON 壞掉或會超過一格上限時不寫，保留原樣。
+function mergeRow(studentId, oldRow, records) {
+  let words = {};
+  if (oldRow && oldRow[4]) {
+    try {
+      words = JSON.parse(oldRow[4]);
+    } catch (error) {
+      return null;
+    }
+  }
+  let last = oldRow && oldRow[1] instanceof Date ? oldRow[1] : records[0].finishedAt;
+  for (const r of records) {
+    if (!Object.prototype.hasOwnProperty.call(words, r.word)) words[r.word] = { 次數: 0, 打錯: 0, 秒數: 0 };
+    words[r.word].次數 += 1;
+    words[r.word].打錯 += r.errors;
+    words[r.word].秒數 += r.seconds;
+    if (r.finishedAt > last) last = r.finishedAt;
+  }
+  const json = JSON.stringify(words);
+  if (json.length > MAX_CELL) return null;
+  const total = key => Object.values(words).reduce((sum, word) => sum + word[key], 0);
+  return [studentId, last, total('次數'), total('打錯'), json];
 }
 
 function getSheet() {
@@ -61,7 +100,7 @@ function getSheet() {
     sheet = book.insertSheet(SHEET_NAME);
     sheet.appendRow(HEADERS);
     sheet.setFrozenRows(1);
-    sheet.getRange('A:A').setNumberFormat('yyyy/mm/dd hh:mm:ss');
+    sheet.getRange('B:B').setNumberFormat('yyyy/mm/dd hh:mm:ss');
   }
   return sheet;
 }
@@ -70,7 +109,7 @@ function reply(data) {
   return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
 }
 
-// 用瀏覽器打開部署網址時會看到這行字，代表部署成功。
+// 用瀏覽器打開部署網址時會看到這行字。改版後看到「第 2 版」才代表更新成功。
 function doGet() {
-  return ContentService.createTextOutput('打字音樂遊戲的紀錄服務正常');
+  return ContentService.createTextOutput('打字音樂遊戲的紀錄服務正常（第 2 版：一個學生一列）');
 }
