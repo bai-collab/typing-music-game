@@ -36,6 +36,7 @@
     <canvas id="word-sprite" class="word-sprite" aria-hidden="true" hidden></canvas>
    </div>
    <p id="word-status" class="word-status" role="status">請直接輸入上方英文單字</p>
+   <button id="album-open" type="button" class="sound-button">我的圖鑑 <span id="album-count"></span></button>
    <button id="weight-toggle" type="button" class="sound-button" aria-expanded="false">查看單字權重</button>
    <div id="weight-panel" class="hidden" aria-live="polite">
     <table>
@@ -218,6 +219,17 @@
   </footer>
  </div>
 </main>
+<div id="toast" class="toast" role="status"></div>
+<dialog id="album" class="album" aria-labelledby="album-heading">
+ <div class="album-topline">
+  <h2 id="album-heading" class="vocabulary-heading">我的圖鑑</h2>
+  <button id="album-close" type="button" class="sound-button">回去打字</button>
+ </div>
+ <p id="album-note" class="album-note" role="status"></p>
+ <h3>徽章</h3>
+ <ul id="badge-list" class="badge-list"></ul>
+ <div id="album-groups"></div>
+</dialog>
   <script src="words.js"></script>
   <script src="record.js"></script>
   <script src="sprites.js"></script>
@@ -229,6 +241,7 @@
   <script src="sprites/places.js"></script>
   <script src="sprites/numbers-colors.js"></script>
   <script src="sprite-view.js"></script>
+  <script src="album.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

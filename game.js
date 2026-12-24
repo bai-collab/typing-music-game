@@ -18,12 +18,16 @@ const weightToggle = byId('weight-toggle');
 const weightPanel = byId('weight-panel');
 const wordSprite = createSpriteView(byId('word-sprite'));
 
+// 看圖鑑的時間不算進這個字的作答秒數。
+const album = createAlbum(openedAt => { wordStartedAt += Date.now() - Math.max(openedAt, wordStartedAt); });
+
 const NEXT_WORD_DELAY = 650;
 let gameStarted = false;
 let activeWord;
 let typedCount = 0;
 let wordStartedAt;
 let wrongKeys = 0;
+let streak = 0; // 連續幾個字完全沒打錯
 
 // 打錯一次加 2，出現一次減 1；數字越大越先出現。
 const weightOf = item => item.errorCount * 2 - item.occurrenceCount;
@@ -88,15 +92,18 @@ function typeLetter(key) {
     wordStatus.textContent = `已完成 ${typedCount} / ${activeWord.target.length} 個字母`;
     return;
   }
+  streak = wrongKeys ? 0 : streak + 1;
   addRecord({
     studentId: studentIdInput.value,
     grade: activeWord.grade,
     word: activeWord.word,
     seconds: Math.round((Date.now() - wordStartedAt) / 1000),
     errors: wrongKeys,
+    streak,
   });
   wordSprite.jump();
-  wordStatus.textContent = '答對了！準備下一個單字…';
+  const isNew = album.collect(activeWord.word, streak);
+  wordStatus.textContent = isNew ? '答對了！收進圖鑑，準備下一個單字…' : '答對了！準備下一個單字…';
   nextWordTimer = setTimeout(nextWord, NEXT_WORD_DELAY);
 }
 
@@ -117,6 +124,7 @@ byId('start-game').addEventListener('click', () => {
   byId('start-game').classList.add('hidden');
   studentIdInput.readOnly = true;
   showRecordStatus(true);
+  album.load(studentIdInput.value);
   nextWord();
 });
 
@@ -193,7 +201,7 @@ function release(code) {
 }
 
 window.addEventListener('keydown', event => {
-  if (!gameStarted || event.target === gradeSelect) return;
+  if (!gameStarted || event.target === gradeSelect || album.isOpen()) return;
   if (event.key.length === 1) typeLetter(event.key);
   if (!buttons.has(event.code)) return;
   event.preventDefault();

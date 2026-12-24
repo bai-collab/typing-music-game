@@ -6,13 +6,14 @@
  * @OnlyCurrentDoc
  */
 const SHEET_NAME = '學生紀錄';
-const HEADERS = ['班級座號', '最後練習時間', '完成次數', '打錯次數', '單字紀錄'];
+const HEADERS = ['班級座號', '最後練習時間', '完成次數', '打錯次數', '單字紀錄', '最長連續全對'];
 const MAX_BATCH = 50;
 const MAX_CELL = 49000; // Google 試算表一格最多 50000 字
 
 function doPost(e) {
   try {
     const records = JSON.parse(e.postData.contents);
+    if (records && records.progressOf) return reply({ ok: true, ...readProgress(String(records.progressOf)) });
     if (!Array.isArray(records) || records.length < 1 || records.length > MAX_BATCH) throw new Error('筆數不對');
     // 格式不對的那幾筆跳過，其他照樣寫入。
     const now = Date.now();
@@ -24,6 +25,20 @@ function doPost(e) {
   }
 }
 
+// 給遊戲的圖鑑用：只回傳練過哪些單字、最長連續全對幾個字，不回傳打錯次數和時間。
+function readProgress(studentId) {
+  if (!/^\d{5}$/.test(studentId)) throw new Error('座號不對');
+  const none = { words: [], bestStreak: 0 };
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+  if (!sheet) return none;
+  const index = readIds(sheet).indexOf(studentId);
+  if (index < 0) return none;
+  const row = sheet.getRange(index + 1, 1, 1, HEADERS.length).getValues()[0];
+  return { words: Object.keys(JSON.parse(row[4] || '{}')), bestStreak: Number(row[5]) || 0 };
+}
+
+const readIds = sheet => sheet.getRange(1, 1, sheet.getLastRow(), 1).getValues().map(row => String(row[0]));
+
 // 網址是公開的，任何人都能送資料進來，所以格式不對的一律不收。
 function readRecord(record, now) {
   const r = record || {};
@@ -32,12 +47,15 @@ function readRecord(record, now) {
   if (!/^\d{5}$/.test(studentId)) return null;
   if (!/^[A-Za-z][A-Za-z0-9 '().\/-]{0,39}$/.test(word)) return null;
   if (![r.secondsAgo, r.seconds, r.errors].every(n => Number.isInteger(n) && n >= 0)) return null;
+  const streak = r.streak === undefined ? 0 : r.streak; // 還開著舊版網頁的學生不會送這一項
+  if (!Number.isInteger(streak) || streak < 0) return null;
   return {
     studentId,
     word,
     finishedAt: new Date(now - Math.min(r.secondsAgo, 86400) * 1000),
     seconds: Math.min(r.seconds, 86400),
     errors: Math.min(r.errors, 9999),
+    streak: Math.min(streak, 9999),
   };
 }
 
@@ -47,7 +65,7 @@ function saveRecords(records) {
   lock.waitLock(20000);
   try {
     const sheet = getSheet();
-    const ids = sheet.getRange(1, 1, sheet.getLastRow(), 1).getValues().map(row => String(row[0]));
+    const ids = readIds(sheet);
     let saved = 0;
     for (const studentId of new Set(records.map(r => r.studentId))) {
       const mine = records.filter(r => r.studentId === studentId);
@@ -90,7 +108,8 @@ function mergeRow(studentId, oldRow, records) {
   const json = JSON.stringify(words);
   if (json.length > MAX_CELL) return null;
   const total = key => Object.values(words).reduce((sum, word) => sum + word[key], 0);
-  return [studentId, last, total('次數'), total('打錯'), json];
+  const bestStreak = Math.max(Number(oldRow && oldRow[5]) || 0, ...records.map(r => r.streak));
+  return [studentId, last, total('次數'), total('打錯'), json, bestStreak];
 }
 
 function getSheet() {
@@ -102,6 +121,12 @@ function getSheet() {
     sheet.setFrozenRows(1);
     sheet.getRange('B:B').setNumberFormat('yyyy/mm/dd hh:mm:ss');
   }
+  // 第 2 版的分頁只有五欄，在後面插入第六欄；老師自己寫在右邊的東西會往右移，不會被蓋掉。
+  const lastHeader = HEADERS[HEADERS.length - 1];
+  if (sheet.getRange(1, HEADERS.length).getValues()[0][0] !== lastHeader) {
+    sheet.insertColumnAfter(HEADERS.length - 1);
+    sheet.getRange(1, HEADERS.length).setValues([[lastHeader]]);
+  }
   return sheet;
 }
 
@@ -109,7 +134,7 @@ function reply(data) {
   return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
 }
 
-// 用瀏覽器打開部署網址時會看到這行字。改版後看到「第 2 版」才代表更新成功。
+// 用瀏覽器打開部署網址時會看到這行字。改版後看到「第 3 版」才代表更新成功。
 function doGet() {
-  return ContentService.createTextOutput('打字音樂遊戲的紀錄服務正常（第 2 版：一個學生一列）');
+  return ContentService.createTextOutput('打字音樂遊戲的紀錄服務正常（第 3 版：可以讀回圖鑑進度）');
 }

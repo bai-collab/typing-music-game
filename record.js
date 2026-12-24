@@ -35,6 +35,15 @@ async function sendRecords() {
   }
 }
 
+// 讀回這個學生以前練過的單字，給圖鑑用。座號放在內容裡，不放在網址上。
+async function loadProgress(studentId) {
+  if (!RECORD_URL) return { words: [], bestStreak: 0 };
+  const response = await fetch(RECORD_URL, { method: 'POST', body: JSON.stringify({ progressOf: studentId }) });
+  const result = await response.json();
+  if (!result.ok) throw new Error(result.error);
+  return result;
+}
+
 if (RECORD_URL) {
   setInterval(sendRecords, SEND_INTERVAL);
   // 關掉網頁前，把還沒送的一次送出；正在送的那一批交給 keepalive 完成。
