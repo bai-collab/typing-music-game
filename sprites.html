@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>單字 2.5D 圖總覽</title>
+  <style>
+    body { margin:0; padding:24px; background:#0b191d; color:#eaf5f2; font-family:'DM Sans',sans-serif; }
+    h1 { margin:0 0 16px; font-size:22px; }
+    #list { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:16px; }
+    figure { margin:0; padding:8px 8px 14px; background:#12272b; border-radius:12px; text-align:center; }
+    canvas { width:192px; height:192px; image-rendering:pixelated; cursor:pointer; }
+    b { color:#c9f36b; font-size:20px; }
+  </style>
+</head>
+<body>
+  <h1>單字 2.5D 圖總覽（<span id="count"></span> 個）</h1>
+  <p>點任何一張圖，可以讓全部開始轉動或停止。</p>
+  <div id="list"></div>
+  <script src="words.js"></script>
+  <script src="sprites.js"></script>
+  <script src="sprites/animals.js"></script>
+  <script src="sprites/people.js"></script>
+  <script src="sprites/food.js"></script>
+  <script src="sprites/things.js"></script>
+  <script src="sprites/wear-body.js"></script>
+  <script src="sprites/places.js"></script>
+  <script src="sprites/numbers-colors.js"></script>
+  <script src="sprite-view.js"></script>
+  <script>
+    const meanings = new Map(Object.values(WORD_LISTS).flatMap(text => text.trim().split('\n')).map(line => line.split('|')));
+    const names = Object.keys(SPRITES);
+    document.getElementById('count').textContent = names.length;
+    for (const name of names) {
+      const figure = document.createElement('figure');
+      const canvas = document.createElement('canvas');
+      const caption = document.createElement('figcaption');
+      const word = document.createElement('b');
+      word.textContent = name;
+      caption.append(word, ' ', meanings.get(name) ?? '（單字表裡沒有這個字）');
+      figure.append(canvas, caption);
+      document.getElementById('list').append(figure);
+      createSpriteView(canvas).show(name);
+    }
+  </script>
+</body>
+</html>

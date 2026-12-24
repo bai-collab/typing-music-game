@@ -29,8 +29,11 @@
     <label class="grade-control" for="grade-select"><span>年級</span> <select id="grade-select" aria-label="選擇年級"><option value="all">全部</option></select></label>
    </div>
    <div class="word-display" aria-live="polite">
-    <p id="current-word" class="word-english" aria-label="目前單字">載入單字中…</p>
-    <p id="current-meaning" class="word-meaning"></p>
+    <div>
+     <p id="current-word" class="word-english" aria-label="目前單字">載入單字中…</p>
+     <p id="current-meaning" class="word-meaning"></p>
+    </div>
+    <canvas id="word-sprite" class="word-sprite" aria-hidden="true" hidden></canvas>
    </div>
    <p id="word-status" class="word-status" role="status">請直接輸入上方英文單字</p>
    <button id="weight-toggle" type="button" class="sound-button" aria-expanded="false">查看單字權重</button>
@@ -217,6 +220,15 @@
 </main>
   <script src="words.js"></script>
   <script src="record.js"></script>
+  <script src="sprites.js"></script>
+  <script src="sprites/animals.js"></script>
+  <script src="sprites/people.js"></script>
+  <script src="sprites/food.js"></script>
+  <script src="sprites/things.js"></script>
+  <script src="sprites/wear-body.js"></script>
+  <script src="sprites/places.js"></script>
+  <script src="sprites/numbers-colors.js"></script>
+  <script src="sprite-view.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

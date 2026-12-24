@@ -42,3 +42,13 @@
 - `game.js`：出題、打字判斷、聲音
 - `record.js`：送出作答紀錄
 - `google-sheet/Code.gs`：貼到 Google 試算表的程式
+
+## 單字的 2.5D 圖
+
+299 個不重複的單字裡，166 個會在右邊顯示 2.5D 圖；of、very 這類畫不出實物的，右邊留空。點一下圖可以開始或停止轉動，會記在那台電腦；沒點過時，照電腦的「動畫效果」設定。
+
+- 打開 `sprites.html` 可以一次看到全部的圖。
+- 形狀寫在 `sprites.js` 和 `sprites` 資料夾，`sprites.js` 檔頭有寫法說明；名稱要和 `words.js` 的英文完全一樣。
+- 新增分組檔案時，`index.html` 和 `sprites.html` 都要加一行載入。
+- `sprite-view.js` 負責把一層一層的橫切面疊起來、打光和轉動。
+- 改完圖請執行 `node check-sprites.mjs`，它會檢查名稱、顏色、大小和會不會超出畫布。後面加上輸出檔名和單字，會排成一張圖：`node check-sprites.mjs out.png cat dog`。

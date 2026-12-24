@@ -52,6 +52,12 @@ body { margin:0; background:#0b191d; line-height:1.5; font-family:'DM Sans',sans
 @media(max-width:700px) { .keyboard-frame { border-radius:20px; } .keyboard-layout { margin-left:0; } }
 @media(prefers-reduced-motion:reduce) { .music-key,.sound-button { transition:none; } }
 
+/* 單字右邊的 2.5D 圖。高度固定，有圖沒圖切換時下面的鍵盤才不會跳動 */
+.word-display { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:204px; padding-block:6px; }
+.word-sprite { flex:none; width:192px; height:192px; margin-right:24px; image-rendering:pixelated; cursor:pointer; }
+.word-sprite[hidden] { display:none; }
+@media(max-width:700px) { .word-display { flex-direction:column; align-items:flex-start; justify-content:center; min-height:314px; } .word-sprite { align-self:center; margin-right:0; } }
+
 /* 版面與文字（取自原網站實際顯示的字級與顏色） */
 .page-header { margin-bottom:36px; }
 .eyebrow { margin-bottom:20px; color:#c9f36b; font-size:12px; font-weight:700; }

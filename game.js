@@ -16,6 +16,7 @@ const studentIdHelp = byId('student-id-help');
 const gradeSelect = byId('grade-select');
 const weightToggle = byId('weight-toggle');
 const weightPanel = byId('weight-panel');
+const wordSprite = createSpriteView(byId('word-sprite'));
 
 const NEXT_WORD_DELAY = 650;
 let gameStarted = false;
@@ -64,6 +65,7 @@ function nextWord() {
     return span;
   }));
   byId('current-meaning').textContent = activeWord.meaning;
+  wordSprite.show(activeWord.word);
   wordStatus.textContent = `請輸入英文單字 · 本篩選共有 ${matching.length} 個單字`;
   renderWeights();
 }
@@ -93,6 +95,7 @@ function typeLetter(key) {
     seconds: Math.round((Date.now() - wordStartedAt) / 1000),
     errors: wrongKeys,
   });
+  wordSprite.jump();
   wordStatus.textContent = '答對了！準備下一個單字…';
   nextWordTimer = setTimeout(nextWord, NEXT_WORD_DELAY);
 }
