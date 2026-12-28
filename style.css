@@ -46,7 +46,10 @@ body { margin:0; background:#0b191d; line-height:1.5; font-family:'DM Sans',sans
 .word-letter.correct { color:#c9f36b; text-shadow:0 0 3px #12272b,0 0 18px #c9f36b99; }
 .word-extra { color:#94aba9; font-size:.6em; font-weight:500; }
 .word-meaning { margin-top:5px; color:#eaf5f2; font-size:18px; }
-.word-status { min-height:18px; margin-top:10px; color:#94aba9; font-size:12px; }
+.word-status { min-height:18px; margin-top:10px; color:var(--ink); font-size:16px; }
+.record-status { min-height:24px; margin:6px 0 14px; color:var(--muted); font-size:16px; }
+.record-status.saved { color:var(--accent); }
+.record-status.failed, #student-id-help.notice { padding:8px 12px; border-radius:8px; background:#ffd84d; color:#1b1b1b; font-weight:700; }
 .readout { min-height:74px; border-top:1px solid #385155; }
 .pulse-line { height:3px; width:64px; flex:none; background:#c9f36b; border-radius:4px; box-shadow:0 0 16px #c9f36b; }
 @media(max-width:700px) { .keyboard-frame { border-radius:20px; } .keyboard-layout { margin-left:0; } }

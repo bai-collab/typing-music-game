@@ -74,7 +74,7 @@ function nextWord() {
   }));
   byId('current-meaning').textContent = activeWord.meaning;
   battle.meet(activeWord);
-  wordStatus.textContent = `請輸入英文單字 · 本篩選共有 ${matching.length} 個單字`;
+  wordStatus.textContent = `用鍵盤打出上面的英文單字（這個範圍共有 ${matching.length} 個字）`;
   renderWeights();
 }
 
@@ -115,10 +115,22 @@ function typeLetter(key) {
   nextWordTimer = setTimeout(nextWord, NEXT_WORD_DELAY);
 }
 
-function showRecordStatus(ok) {
-  if (!RECORD_URL) studentIdHelp.textContent = '已開始遊戲，直接用鍵盤輸入下方單字';
-  else if (ok) studentIdHelp.textContent = '已開始遊戲；完成的單字會送到老師的試算表';
-  else studentIdHelp.textContent = '紀錄暫時送不出去，會自動重試；請先不要關掉網頁';
+function showRecordStatus({ saved, waiting, rejected, roomWaiting, failed }) {
+  const status = byId('record-status');
+  const left = [waiting && `${waiting} 個字`, roomWaiting && '房間'].filter(Boolean).join('和');
+  const problem = rejected ? `有 ${rejected} 個字沒有存進去，請告訴老師。` : '';
+  status.classList.toggle('failed', failed || rejected > 0);
+  status.classList.toggle('saved', !left && !rejected);
+  if (failed) status.textContent = `⚠ ${problem}${left}還沒存好，暫時送不出去。會自動再試，請先不要關掉網頁。`;
+  else if (left) status.textContent = `${problem}已存好 ${saved} 個字，${left}等著存，請等一下再關網頁。`;
+  else if (rejected) status.textContent = `⚠ ${problem}其他 ${saved} 個字已存好。`;
+  else status.textContent = `✓ 已存好 ${saved} 個字，現在可以關掉網頁。`;
+}
+
+// 登入框下面的說明；需要學生注意時用黃底。
+function showLoginHelp(text, important) {
+  studentIdHelp.textContent = text;
+  studentIdHelp.classList.toggle('notice', important);
 }
 
 // 登入碼格式不對時，回傳要告訴學生的話。用閏年檢查，2 月 29 日才會過。
@@ -133,7 +145,7 @@ function loginProblem(code) {
 byId('start-game').addEventListener('click', async () => {
   const problem = loginProblem(studentIdInput.value);
   if (problem) {
-    studentIdHelp.textContent = problem;
+    showLoginHelp(problem, true);
     studentIdInput.focus();
     return;
   }
@@ -143,12 +155,12 @@ byId('start-game').addEventListener('click', async () => {
   for (const id of ['vocabulary-panel', 'keyboard-panel', 'game-footer']) byId(id).classList.remove('hidden');
   byId('start-game').classList.add('hidden');
   studentIdInput.readOnly = true;
-  showRecordStatus(true);
+  showLoginHelp('登入好了，看下面的英文單字，用鍵盤照著打', false);
   nextWord();
   const saved = await album.load(studentId);
   roomPanel.load(saved);
   if (RECORD_URL && saved && !saved.words.length) {
-    studentIdHelp.textContent = '這組座號和生日還沒有紀錄。以前玩過的話，可能是打錯了，請重新整理網頁再輸入一次';
+    showLoginHelp('第一次玩嗎？直接開始打字就可以。以前玩過的話，座號或生日可能打錯了，請重新整理網頁再輸入一次', true);
   }
 });
 
