@@ -416,5 +416,121 @@
         return upper || bicep || forearm ? SKIN : null;
       },
     },
+
+    sweater: { // 圓領毛衣：螺紋滾邊、麻花辮和鋸齒花紋
+      size: [29, 9, 25],
+      at(x, y, z) {
+        const red = '#e2533c', deep = '#a8331f', cream = '#fff0cf', ax = abs(x), ay = abs(y);
+        const rib = k => (k + 40) % 2 ? deep : cream; // 一條深一條淺的螺紋
+        if (ax <= 7 && ay <= 3 && z <= 20 - max(0, ax - 4) * 0.6) {
+          if (z <= 3) return rib(x);
+          if (ay >= 3) { // 前後兩面的花紋
+            const zig = abs(((x + 40) % 4) - 2);
+            if (z === 11 + zig || z === 15 - zig) return cream;
+            if (z === 13 && (x + 40) % 4 === 0) return cream;
+            // 兩側的麻花辮
+            if (ax >= 4 && ax <= 6 && (z < 9 || z > 17)) return ax === 5 + Math.round(Math.sin(z * 1.6)) ? '#ff9a78' : deep;
+            if (abs(x) <= 2 && (z < 9 || z > 17) && z < 20) return abs(x) === Math.round(abs(Math.sin(z * 0.8)) * 2) ? '#ff9a78' : red;
+          }
+          return z % 2 ? red : '#d2452f';
+        }
+        // 圓領（中間是空的）
+        const neck = hypot(x / 5, y / 3.6);
+        if (z >= 19 && z <= 22) return neck <= 1 && neck > 0.55 ? rib(x + y) : null;
+        // 兩隻垂下來的袖子
+        if (seg(ax, z, 8, 17, 12.3, 4) <= 2.1 && ay <= 2 && z >= 1) {
+          if (z <= 5) return rib(z);
+          return z % 3 === 0 ? deep : red;
+        }
+        return null;
+      },
+    },
+
+    coat: { // 駝色長大衣：翻領、兩排大釦子、腰帶
+      size: [29, 11, 30],
+      at(x, y, z) {
+        const camel = '#c99452', dark = '#8d5f2c', light = '#e8bd7c', ax = abs(x), ay = abs(y);
+        const half = z >= 13 ? 7 + max(0, z - 16) * 0.1 : 7 + (13 - z) * 0.3;
+        const body = ax <= half && ay <= 4 && z <= 25 - max(0, ax - 5) * 0.8;
+        if (body) {
+          if (y >= 3) {
+            const open = (z - 16) * 0.55; // 領口的 V 字
+            if (z > 16 && ax < open) return ax < open - 1.4 ? '#f4efe2' : light;
+            if (z > 16 && ax < open + 2.2) return z === 22 ? camel : light;
+          }
+          if (z >= 12 && z <= 13) return ay >= 3 && ax <= 1 && y > 0 ? '#ffd23f' : '#5a3a1c';
+          if (y >= 3) {
+            if (x === 0 && z <= 16) return dark;
+            if (ax >= 2 && ax <= 3 && [2, 7, 15].some(at => z >= at && z <= at + 1)) return '#3a2412';
+            if (z === 6 && ax >= 4 && ax <= 7) return dark; // 口袋
+          }
+          return z === 0 ? dark : camel;
+        }
+        // 立起來的領子
+        if (z >= 24 && z <= 28 && ax <= 6 && ay <= 4) {
+          if (y > 1 && ax < (z - 22) * 0.8) return null;
+          return ay >= 3 || ax >= 4 ? light : null;
+        }
+        // 長袖子
+        if (seg(ax, z, 9, 21, 12, 7) <= 2.3 && ay <= 3) return z <= 9 ? dark : '#b98444';
+        return null;
+      },
+    },
+
+    uniform: { // 學校制服：白襯衫、紅領帶、深藍百褶裙
+      size: [27, 19, 30],
+      at(x, y, z) {
+        const ax = abs(x), white = '#f8f8fc', shade = '#cfd6e6', navy = '#2f55a8', deep = '#203c80';
+        if (z <= 12) {
+          const R = 11.5 - z * 0.36;
+          if (hypot(x / R, y / (R * 0.72)) > 1) return null;
+          const pleat = floor((atan2(y, x) / PI + 1) * 11) % 2;
+          return z === 2 ? '#e5484f' : pleat ? deep : navy;
+        }
+        if (z <= 14) return ax <= 7 && abs(y) <= 4 ? '#1a2c5c' : null;
+        // 短袖
+        if (ax >= 8 && ax <= 12 && abs(y) <= 3 && z >= 18 - (ax - 8) * 0.8 && z <= 25 - (ax - 8) * 1.2) {
+          return z < 19.5 - (ax - 8) * 0.8 ? navy : white;
+        }
+        if (z <= 26 && ax <= 7.5 && abs(y) <= 4) {
+          if (y >= 3) {
+            // 領帶
+            const tie = z < 19 ? 2 : 1; // 領帶下面比較寬
+            if (z >= 15 && z <= 23 && ax <= tie && !(z === 15 && ax === 2)) return z === 22 ? '#a81f2c' : '#e5343a';
+            if (x >= 3 && x <= 5 && z >= 19 && z <= 21) return x === 4 && z === 20 ? '#2f55a8' : '#ffd23f'; // 校徽
+            if (z < 22 && x === 0) return shade;
+          }
+          return white;
+        }
+        // 尖尖的領子
+        if (z >= 27 && z <= 29 && ax <= 5 && abs(y) <= 4) {
+          if (y > 1) return ax >= 1 && z <= 29 - max(0, 3 - ax) ? shade : z === 27 && ax === 0 ? '#e5343a' : null;
+          return abs(y) > 2 || ax > 3 ? shade : null;
+        }
+        return null;
+      },
+    },
+
+    tooth: { // 白牙齒：上面圓鼓鼓的齒冠，下面兩根牙根
+      size: [25, 17, 29],
+      at(x, y, z) {
+        const ax = abs(x), white = '#fbfcf8', root = '#f0e2b4';
+        // 齒冠
+        const top = 26 + Math.round(Math.cos((ax - 6) * 0.45) * 2.4);
+        if (z >= 13 && z <= top) {
+          const wide = z > 22 ? 11.4 - (z - 22) ** 2 * 0.09 : z < 17 ? 9.4 + (z - 13) * 0.4 : 11.4 - max(0, 19 - z) * 0.2;
+          const deep = z < 17 ? 6 + (z - 13) * 0.4 : 7.5;
+          if ((ax / wide) ** 4 + (abs(y) / deep) ** 2.5 > 1) return null;
+          if (y > 3 && x >= -8 && x <= -6 && z >= 19 && z <= 23) return '#bfe8ff'; // 亮光
+          return z < 15 ? '#e8eee8' : white;
+        }
+        // 兩根往下變尖的牙根
+        if (z < 13) {
+          const cx = 5 + (z > 6 ? 0 : (6 - z) * 0.15) - (z < 3 ? (3 - z) * 0.5 : 0);
+          return hypot(ax - cx, y * 1.1) <= 1.4 + z * 0.25 ? root : null;
+        }
+        return null;
+      },
+    },
   });
 }

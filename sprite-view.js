@@ -56,7 +56,18 @@ function drawSprite(canvas, name, angle, lift = 0) {
   const near = new Float32Array(SPRITE_W * SPRITE_H).fill(-Infinity);
   const floor = SPRITE_H / 2 + buildSprite(name).height * TILT_COS * DOT / 2; // 整個物件上下置中
   paintSprite(image, near, name, angle, { dot: DOT, x: SPRITE_W / 2, y: floor - lift * DOT });
+  if (SPRITES[name].outline) drawOutline(image, SPRITES[name].outline);
   context.putImageData(image, 0, 0);
+}
+
+// 在圖的外圍描一圈細邊。
+function drawOutline({ data: pixels, width, height }, color) {
+  const rgb = parseInt(color.slice(1), 16), edge = [];
+  const filled = (x, y) => x >= 0 && y >= 0 && x < width && y < height && pixels[(y * width + x) * 4 + 3] > 0;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    if (!filled(x, y) && (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1))) edge.push((y * width + x) * 4);
+  }
+  for (const i of edge) pixels.set([rgb >> 16, rgb >> 8 & 255, rgb & 255, 255], i);
 }
 
 // 把一個物件畫進 image，底部中心在 (x, y)。near 記每一點目前畫的東西有多近，近的才蓋得過遠的；

@@ -52,4 +52,42 @@
       return abs(y) <= 1 ? '#d9a566' : null;
     },
   };
+
+  // 整十、一百、一千：數學課的積木。格線 1 格，一條 10 小格。
+  const BLOCK = '#ffd23f', BLOCK_2 = '#f4772a', LINE = '#7a3d0a';
+  const isLine = i => i % 3 === 2;
+
+  ['thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'].forEach((name, i) => {
+    // 條數少就畫粗一點、分開一點；滿五條多空一點，比較好數
+    const count = i + 3, thick = count <= 7 ? 3 : 2, gap = count <= 5 ? 3 : count === 6 ? 2 : 1;
+    const starts = Array.from({ length: count }, (_, n) => n * (thick + gap) + (n >= 5 ? 2 : 0));
+    const wide = starts[count - 1] + thick;
+    SPRITES[name] = {
+      swing: true,
+      size: [wide, 2, 29],
+      at(x, y, z) {
+        const X = floor(x + wide / 2);
+        const rod = starts.findIndex(start => X >= start && X < start + thick);
+        if (rod < 0) return null;
+        return isLine(z) ? LINE : rod % 2 ? BLOCK_2 : BLOCK; // 相鄰兩條換顏色
+      },
+    };
+  });
+
+  SPRITES.hundred = { // 10 條併成一片百格板
+    swing: true,
+    size: [29, 3, 29],
+    at(x, y, z) {
+      return isLine(x + 14) || isLine(z) ? LINE : BLOCK;
+    },
+  };
+
+  SPRITES.thousand = { // 10 片疊成大方塊；畫布放不下 29 格，小格和格線各 1 格
+    size: [21, 21, 21],
+    at(x, y, z) {
+      // 每一面只看貼在那一面上的兩個方向，落在偶數格就是格線
+      const lineOn = v => abs(v) < 10 && (v + 10) % 2 === 0;
+      return lineOn(x) || lineOn(y) || lineOn(z - 10) || [x, y, z - 10].filter(v => abs(v) === 10).length > 1 ? '#c06a12' : BLOCK;
+    },
+  };
 }

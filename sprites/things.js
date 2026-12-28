@@ -480,5 +480,361 @@
         return null;
       },
     },
+
+    basketball: { // 橘色球加深色球縫
+      size: [27, 27, 27],
+      at(x, y, z) {
+        const Z = z - 13;
+        if (hypot(x, y, Z) > 13.3) return null;
+        const side = abs(abs(x) - 6.5 - Z * Z * 0.036) < 0.8; // 兩條往中間彎的弧線
+        if (x === 0 || Z === 0 || side) return '#3a1d10';
+        return (x * 5 + y * 3 + z * 7 + 600) % 11 === 0 ? '#d9651a' : '#f5811f';
+      },
+    },
+
+    baseball: { // 白球紅縫線，後面斜放一支球棒
+      size: [29, 23, 29],
+      at(x, y, z) {
+        const X = x + 5.5, Y = y - 2, Z = z - 9;
+        if (hypot(X, Y, Z) <= 9.3) {
+          // 兩條「) (」形的縫線，旁邊一針一針的短線
+          const off = abs(X) - 3 - Z * Z * 0.06;
+          const front = abs(Y) > 2;
+          if (front && (abs(off) < 0.65 || (Z + 40) % 3 === 0 && abs(off) < 2.2)) return '#d9262f';
+          return '#fbf8ee';
+        }
+        // 球棒：握把在左下、粗的一端在右上
+        const a = [5, 1, 1.5], b = [10.5, -1, 25];
+        const dx = b[0] - a[0], dz = b[2] - a[2];
+        const t = max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz)));
+        const thick = t < 0.3 ? 1.5 : Math.min(3.6, 1.5 + (t - 0.3) * 5);
+        if (hypot(x - a[0] - dx * t, y - a[1], z - a[2] - dz * t) <= thick) return t < 0.3 ? (floor(t * 30) % 2 ? '#2b2e3a' : '#555c70') : '#d99a4e';
+        return hypot(x - a[0], y - a[1], z - a[2]) <= 2.4 ? '#8a5a2a' : null;
+      },
+    },
+
+    map: { swing: true, // 摺過又攤開的地圖：藍色河、紅色虛線路線、大頭針
+      size: [29, 15, 29],
+      at(x, y, z) {
+        // 上下往後仰、左右三折
+        const fold = abs(((x + 14) % 19) - 9.5) * 0.35;
+        const back = 3 - fold - z * 0.28;
+        // 大頭針插在紅色叉叉上
+        if (hypot(x - 7, y - 3, z - 23) <= 3.4) return x === 6 && z === 24 && y > 4 ? '#ffc4b8' : '#e8262f';
+        if (near(x, y, z, 7, 2, 21, 7, -2, 16) <= 0.8) return '#c9ced8';
+        if (z > 24 || abs(x) > 14 || abs(y - back) > 0.9) return null;
+        if (abs(x) === 14 || z === 0 || z === 24) return '#fff6d8';
+        const path = [[-11, 4], [-6, 7], [-3, 13], [3, 12], [7, 16]];
+        for (let i = 1; i < path.length; i++) {
+          const [ax, az] = path[i - 1], [bx, bz] = path[i];
+          if (near(x, 0, z, ax, 0, az, bx, 0, bz) <= 0.9) return floor((x + z + 100) / 2) % 2 ? '#e8262f' : '#ffe9b0';
+        }
+        if (hypot(x + 11, z - 4) <= 1.8) return '#2b2e3a'; // 起點
+        const river = 1 + Math.round(Math.sin(z * 0.45) * 3.5) - floor(z / 4);
+        if (abs(x - river - 2) <= 1.6) return '#4aa9e8';
+        if (hypot(x + 8, (z - 19) * 1.4) <= 4.5 || hypot(x - 9, z - 6) <= 4.5) return '#7cc65a'; // 樹林
+        const panel = floor((x + 14) / 9.5) % 2;
+        return (x + 100) % 9 === 4 && z % 7 === 3 ? '#d9b877' : panel ? '#efd9a0' : '#f8e6b4';
+      },
+    },
+
+    phone: { swing: true, // 智慧型手機：亮螢幕加一格格彩色圖示
+      size: [17, 7, 29],
+      at(x, y, z) {
+        const ax = abs(x);
+        const corner = max(0, ax - 5) ** 2 + max(0, abs(z - 14) - 11) ** 2 > 9.5;
+        if (ax > 8 || corner) return ax === 9 ? '#8d95a5' : null;
+        if (abs(y) > 1) return null;
+        if (y === -1) { // 背面的鏡頭
+          return hypot(x - 4, z - 23) <= 2 ? (hypot(x - 4, z - 23) < 1 ? '#4fb3ee' : '#2b2e3a') : '#aeb8cc';
+        }
+        if (y === 0) return '#c9ced8';
+        if (ax > 6 || z < 3 || z > 25) return ax <= 1 && (z === 1 || z === 27) ? '#e8ecf4' : '#4a5168';
+        if (z >= 23) return abs(x + 3) <= 2 && z === 24 || x === 4 && z === 24 ? '#ffffff' : '#2f6fe0';
+        if (z <= 6) return ax === 4 || ax <= 1 ? (ax === 4 ? '#57c25b' : '#ffd23f') : '#1f4fa8';
+        const col = floor((x + 6) / 4.5), row = floor((z - 8) / 5);
+        if ((x + 6) % 4.5 < 3 && (z - 8) % 5 < 3 && row >= 0 && row < 3) {
+          return ['#e8484f', '#ffd23f', '#57c25b', '#ff8a2a', '#38c8e8', '#e86fc0', '#ffffff', '#9a6fe8', '#ff5a36'][(row * 3 + col) % 9];
+        }
+        return '#2f6fe0';
+      },
+    },
+
+    telephone: { // 紅色老式電話：話筒橫在上面、轉盤、捲線
+      size: [29, 23, 27],
+      at(x, y, z) {
+        const red = '#e0333a', dark = '#a92430', ax = abs(x);
+        // 話筒
+        if (abs(y + 3) <= 3) {
+          if (hypot(ax - 10, (z - 20) * 1.2) <= 4.2 && z <= 21) return z <= 17 ? '#c9ced8' : red;
+          const arch = z - 24.5 + (x / 10) ** 2 * 3;
+          if (ax <= 11 && abs(arch) <= 2 && abs(y + 3) <= 2) return arch > 0.8 ? '#ff6b6b' : red;
+        }
+        // 話筒架
+        if (ax >= 3 && ax <= 5 && abs(y + 3) <= 2 && z >= 15 && z <= 19) return dark;
+        // 捲線
+        const curl = hypot(x + 12.5 + Math.sin(z * 2.4) * 1.3, y - 2 - Math.cos(z * 2.4) * 1.3);
+        if (z >= 2 && z <= 17 && curl <= 1) return '#e8ecf2';
+        // 機身：前面是斜的
+        const front = 9 - max(0, z - 2) * 0.55;
+        if (z > 15 || ax > 11 - z * 0.25 || y > front || y < -8) return null;
+        if (z <= 1) return dark;
+        // 轉盤
+        const d = hypot(x, (z - 8.5) * 1.1);
+        if (y > front - 1.6 && d <= 6.8) {
+          if (d < 2.2) return '#ffd23f';
+          const turn = (atan2(z - 8.5, x) / PI * 5 + 10) % 1;
+          if (d > 3.2 && d < 5.8 && turn > 0.2 && turn < 0.78) return '#2b2e3a';
+          return '#fbf7ea';
+        }
+        return red;
+      },
+    },
+
+    television: { swing: true, // 有天線、旋鈕和腳的電視，螢幕上在播卡通
+      size: [29, 13, 30],
+      at(x, y, z) {
+        const wood = '#c07a3c', dark = '#8a5228';
+        // 兩根天線
+        if (z >= 21 && near(abs(x), y, z, 1, 0, 21, 9, 0, 28.5) <= 0.8) return '#c9ced8';
+        if (hypot(abs(x) - 9, y, z - 28) <= 1.4) return '#ffd23f';
+        if (z >= 21 && z <= 22 && hypot(x, y) <= 3) return '#8d95a5';
+        if (z <= 2) return abs(abs(x) - 10) <= 1.5 && abs(y) <= 4 ? '#4a3020' : null;
+        if (z > 20 || abs(x) > 14 || abs(y) > 5 || abs(x) === 14 && (z === 20 || z === 3)) return null;
+        if (y < 5) return z === 20 || abs(x) === 14 ? dark : wood;
+        // 正面
+        if (x >= -12 && x <= 6 && z >= 5 && z <= 18) {
+          if (x === -12 || x === 6 || z === 5 || z === 18) return '#3f4458';
+          if (hypot(x - 2, z - 15) <= 1.8) return '#ffd23f';
+          if (z <= 7 + max(0, 4 - abs(x + 7) * 0.8)) return '#4caf50';
+          if (hypot(x + 2, z - 10) <= 2.6) { // 卡通小臉
+            return abs(x + 2) === 1 && z === 11 ? '#2b2e3a' : abs(x + 2) <= 1 && z === 9 ? '#c4303d' : '#ff9a3c';
+          }
+          return '#6fd0fa';
+        }
+        if (x >= 8 && x <= 12) {
+          if (hypot(x - 10, z - 16) <= 2 || hypot(x - 10, z - 11) <= 2) return '#f4efe2';
+          return z >= 5 && z <= 8 && z % 2 ? '#4a3020' : '#d9a05c';
+        }
+        return wood;
+      },
+    },
+
+    computer: { swing: true, // 桌上型電腦：螢幕、分開的鍵盤和滑鼠
+      size: [29, 25, 27],
+      at(x, y, z) {
+        const ax = abs(x);
+        // 鍵盤
+        if (within(x, -13, 6) && within(y, 3, 11) && z <= 2) {
+          if (z < 2) return '#aeb4c2';
+          if (within(x, -12, 5) && within(y, 4, 10) && (x + 40) % 3 !== 0 && y % 2 === 0) return '#4a5168';
+          return '#e8ecf4';
+        }
+        // 滑鼠
+        if (inBall(x, y, z, 11, 7, 0, 2.8, 3.8, 3)) return x === 11 && y >= 8 ? '#4a5168' : '#e8ecf4';
+        // 底座和支架
+        if (z <= 1) return hypot(x / 8, (y + 6) / 5) <= 1 ? '#8d95a5' : null;
+        if (z <= 8) return ax <= 2 && within(y, -8, -6) ? '#aeb4c2' : null;
+        // 螢幕
+        if (!within(y, -8, -4) || ax > 13 || z > 26) return null;
+        if (y < -4) return '#aeb8cc';
+        if (ax > 11 || z < 11 || z > 24) return z === 9 && ax <= 1 ? '#57c25b' : '#d9dee9';
+        // 畫面：一個視窗加兩個桌面圖示
+        if (within(x, -4, 9) && within(z, 13, 22)) return z >= 21 ? (x >= 8 ? '#e8484f' : '#f2a33c') : (z % 3 === 0 && x > -3 && x < 7 ? '#5d6478' : '#ffffff');
+        if (within(x, -9, -7)) {
+          if (within(z, 20, 22)) return '#ffd23f';
+          if (within(z, 15, 17)) return '#57c25b';
+        }
+        return z <= 12 ? '#1f4fa8' : '#38a8e8';
+      },
+    },
+
+    violin: (() => { // 直立的小提琴，琴弓立在右邊
+      // 琴身每一層（z=0～17）的半寬：下圓大、中間往內凹的 C 形腰、上圓小
+      const half = [4, 6, 7, 8, 8, 8, 7, 6, 7, 4, 4, 4, 4, 6, 6, 6, 5, 3];
+      const onBody = (ax, z) => z >= 0 && z <= 17 && ax <= half[z];
+      const rim = '#a8450e', wood = '#f7982f', string = '#d8cfb4', board = '#4b3540', black = '#2e2228';
+      return { swing: true,
+        size: [29, 5, 30],
+        at(x, y, z) {
+          // 琴弓：細弓桿、白弓毛，和琴身隔開
+          const stick = 10;
+          if (y === 0 && z >= 1 && z <= 28) {
+            if (z <= 2) return x >= stick - 2 && x <= stick ? black : null; // 弓根
+            if (x === stick) return '#8a4a22';
+            if (x === stick - 2 && z <= 26) return '#ffffff';
+            if (x === stick - 1 && z >= 27) return '#8a4a22';
+          }
+          const X = x + 3, ax = abs(X); // 琴的中心線在 x = -3
+          // 琴頭和左右弦軸
+          if (z >= 27) {
+            if (z === 27 && ax >= 2 && ax <= 4) return y === 0 ? (ax === 4 ? '#e8b878' : '#a8622c') : null;
+            if (z === 29) return ax <= 1 ? (X === 0 && y === 1 ? rim : wood) : null;
+            return ax <= 1 ? (X === 0 && y === 1 ? string : wood) : null;
+          }
+          if (z === 25 && ax >= 2 && ax <= 4) return y === 0 ? (ax === 4 ? '#e8b878' : '#a8622c') : null;
+          // 琴弦、琴橋、f 孔浮高一格，線條才不會被旁邊蓋得斷斷續續
+          if (y === 2) {
+            if (z === 7 && ax <= 2) return '#ffe7a8';
+            if (X === 0 && z >= 2 && z <= 10) return string;
+            return ax === 4 && z >= 5 && z <= 9 ? black : null;
+          }
+          // 正面的零件
+          if (y === 1) {
+            if (z <= 4 && ax <= (z >= 3 ? 1 : 0)) return X === 0 && z >= 2 ? string : black; // 拉弦板
+            if (z === 7 && ax <= 2) return '#ffe7a8'; // 琴橋
+            if (X === 0) return string;
+            if (z >= 11 && ax <= 1) return board; // 指板
+            if (ax === 4 && z >= 5 && z <= 9) return black; // f 孔
+            if (X >= -6 && X <= -3 && z >= 1 && z <= 2) return black; // 腮托
+          }
+          if (z > 17) return ax <= 1 ? '#a8501a' : null; // 琴頸
+          if (!onBody(ax, z)) return null;
+          const edge = !onBody(ax + 1, z) || z === 0 || z === 17; // 深色邊
+          return edge || y < 0 ? rim : wood;
+        },
+      };
+    })(),
+
+    dollar: { swing: true, // 一張一元鈔票，中間大大的 $
+      size: [29, 7, 23],
+      at(x, y, z) {
+        const ax = abs(x), Z = z - 11;
+        if (y < -1 || y > 0 || ax > 14 || abs(Z) > 11) return null;
+        if (ax >= 13 || abs(Z) >= 10) return '#2f7a3a';
+        const S = ['.....#.....', '.....#.....', '..#######..', '.#########.', '.###.......', '.###.......', '.########..', '..########.',
+          '.......###.', '.......###.', '.#########.', '..#######..', '.....#.....', '.....#.....'];
+        if (S[7 - Z]?.[x + 5] === '#') return '#17582a';
+        if (hypot(x / 8, Z / 9.5) <= 1) return '#f1f8da';
+        // 四個角落的數字 1
+        const u = x - (x > 0 ? 11 : -11), v = Z - (Z > 0 ? 6 : -6);
+        if (u === 0 && abs(v) <= 2 || u === -1 && v === 1 || v === -2 && abs(u) <= 1) return '#17582a';
+        return '#8fd07a';
+      },
+    },
+
+    train: { // 蒸汽火車頭，車頭朝 -x，冒白煙
+      size: [29, 15, 30],
+      at(x, y, z) {
+        const ay = abs(y);
+        // 鐵軌和枕木
+        if (z === 0) return ay >= 4 && ay <= 5 ? '#c9ced8' : (x + 40) % 4 === 0 && ay <= 7 ? '#a86c33' : null;
+        // 輪子
+        for (const [cx, R] of [[-7, 3.2], [0, 3.2], [8.5, 4.4]]) {
+          const r = hypot(x - cx, z - R - 0.5);
+          if (ay >= 5 && ay <= 6 && r <= R) return r < 1.2 ? '#ffd23f' : r > R - 1.2 ? '#2b2e3a' : '#e5383b';
+        }
+        if (ay === 7 && z >= 3 && z <= 4 && within(x, -7, 8)) return '#c9ced8'; // 連桿
+        // 底盤和排障器
+        if (within(z, 7, 9) && within(x, -12, 14) && ay <= 5) return '#e5383b';
+        if (x >= -14 && x <= -11 && z >= 1 && z <= 7 && ay <= 5 && x >= -11 - (7 - z) * 0.55) return (y + 20) % 3 ? '#ffc31f' : '#8a5a1e';
+        // 駕駛室
+        if (within(x, 3, 14) && ay <= 6) {
+          if (within(z, 23, 25)) return ay <= 6 ? '#e5383b' : null;
+          if (within(z, 10, 22)) {
+            if (within(z, 15, 20) && (within(x, 5, 12) && ay === 6 || x === 3 && within(ay, 2, 5))) return '#aee4f7';
+            return x === 3 || x === 14 || ay === 6 && z === 13 ? '#ffd23f' : '#2f6fd0';
+          }
+        }
+        // 圓圓的鍋爐
+        const boil = hypot(y, z - 14.5);
+        if (within(x, -11, 3) && boil <= 5.4) {
+          if (x === -11) return boil < 2.4 ? '#fff4a8' : '#2b2e3a'; // 車頭燈
+          if (x === -6 || x === 0) return '#ffd23f';
+          return '#4a86e0';
+        }
+        // 汽笛和煙囪
+        if (inBall(x, y, z, -2, 0, 20.5, 2.6)) return '#ffd23f';
+        const pipe = hypot(x + 8, y);
+        if (within(z, 19, 23) && pipe <= (z >= 22 ? 3.4 : 2.2)) return z === 22 ? '#e5383b' : '#3a3f4f';
+        // 白煙
+        for (const [cx, cz, s] of [[-8, 25, 2], [-4.5, 27, 2.6], [0.5, 27.5, 2.3]]) {
+          if (hypot(x - cx, y, z - cz) <= s) return '#f4f6fb';
+        }
+        return null;
+      },
+    },
+
+    light: { swing: true, // 亮著的燈泡，周圍有光線
+      size: [29, 17, 30],
+      at(x, y, z) {
+        const r = hypot(x, y);
+        // 螺紋燈頭
+        if (z <= 1) return r <= 2.6 ? '#4a5168' : null;
+        if (z <= 9) return r <= (z % 3 ? 5 : 4) ? (z % 3 ? '#c9ced8' : '#6d7587') : null;
+        // 梨形玻璃泡
+        const bulb = hypot(x, y, z - 19) <= 8.4 || z <= 16 && r <= 3.8 + (z - 10) * 0.65;
+        if (bulb) {
+          if (y > 0) { // 燈絲
+            if (abs(abs(x) - 2) < 0.6 && within(z, 10, 17)) return '#e8720c';
+            const coil = hypot(x, z - 19.5);
+            if (coil <= 3.4 && coil > 2.1) return '#e8720c';
+          }
+          return within(x, -6, -5) && y > 2 && within(z, 20, 23) ? '#ffffff' : '#ffe14a';
+        }
+        // 放射出去的光
+        if (abs(y) > 0.5) return null;
+        for (const deg of [-5, 30, 60, 90, 120, 150, 185]) {
+          const c = Math.cos(deg * PI / 180), s = Math.sin(deg * PI / 180);
+          if (near(x, y, z, c * 10.5, 0, 19 + s * 9, c * 13.8, 0, 19 + s * 10.5) <= 0.75) return '#fff08a';
+        }
+        return null;
+      },
+    },
+
+    math: { swing: true, // ＋－×÷ 四塊積木
+      size: [29, 11, 27],
+      at(x, y, z) {
+        const right = x > 0, top = z > 13;
+        const u = x - (right ? 7 : -7), v = z - (top ? 20 : 6);
+        if (abs(u) > 6 || abs(v) > 6 || abs(y) > 5) return null;
+        const au = abs(u), av = abs(v);
+        const kind = top ? (right ? 1 : 0) : right ? 3 : 2;
+        const mark = [
+          au <= 1 && av <= 4 || av <= 1 && au <= 4, // ＋
+          av <= 1 && au <= 4, // －
+          au <= 4 && av <= 4 && abs(au - av) <= 1, // ×
+          v === 0 && au <= 4 || au <= 1 && within(av, 2, 4) && !(au === 1 && av !== 3), // ÷
+        ][kind];
+        if (y === 5) return mark ? '#ffffff' : null;
+        const [face, edge] = [['#e8484f', '#a92430'], ['#2f7fe0', '#1f4fa8'], ['#3fae4a', '#23752e'], ['#f08a1a', '#b25c08']][kind];
+        return au === 6 || av === 6 ? edge : face;
+      },
+    },
+
+    Chinese: { swing: true, // 紅色牌子上一個金色的「中」
+      size: [29, 9, 29],
+      at(x, y, z) {
+        const ax = abs(x);
+        if (z <= 1) return within(ax, 7, 10) && abs(y) <= 4 ? '#8a5228' : null;
+        if (z === 2) return within(ax, 8, 9) && abs(y) <= 1 ? '#8a5228' : null;
+        if (ax > 14) return null;
+        // 浮起來的「中」字
+        const box = ax <= 10 && within(z, 10, 22) && (ax >= 8 || z <= 12 || z >= 20);
+        const line = ax <= 1 && within(z, 5, 27);
+        if (within(y, 2, 3)) return box || line ? '#ffd83a' : null;
+        if (abs(y) > 1) return null;
+        return ax >= 13 || z <= 4 || z >= 28 ? '#e0a92e' : '#d8303a';
+      },
+    },
+
+    English: { swing: true, // A B C 三塊字母積木
+      size: [29, 11, 28],
+      at(x, y, z) {
+        const blocks = [
+          [-7, 6, '#e8484f', '#a92430', ['..###..', '.#####.', '##...##', '##...##', '#######', '#######', '##...##', '##...##', '##...##']],
+          [7, 6, '#2f7fe0', '#1f4fa8', ['######.', '##...##', '##...##', '##..##.', '#####..', '##..##.', '##...##', '##...##', '######.']],
+          [0, 20, '#2f9e40', '#1c6b2a', ['.#####.', '#######', '##...##', '##.....', '##.....', '##.....', '##...##', '#######', '.#####.']],
+        ];
+        for (const [cx, cz, color, dark, glyph] of blocks) {
+          const u = x - cx, v = z - cz;
+          if (abs(u) > 6 || v < -6 || v > 7 || abs(y) > 5) continue;
+          const letter = glyph[4 - v]?.[u + 3] === '#';
+          if (y === 5) return letter ? '#ffffff' : null;
+          return abs(u) === 6 || v === -6 || v === 7 ? dark : color;
+        }
+        return null;
+      },
+    },
   });
 }

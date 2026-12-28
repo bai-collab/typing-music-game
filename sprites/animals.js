@@ -430,5 +430,46 @@
         })(x, y, z);
       },
     },
+
+    animal: { swing: true, // 熊、兔子、小鳥站在一起
+      size: [29, 19, 29],
+      at(x, y, z) {
+        // 前面左邊：兔子，特徵是長耳朵
+        const rx = x + 8, white = '#f4f1ec', pink = '#f59bb0';
+        if (inBall(rx, y, z, 0, 4, 9.5, 4.8, 4.2, 4.2)) {
+          if (y > 6) {
+            const e = eye(rx, z, 2, 10, false); if (e) return e;
+            if (z === 8 && abs(rx) <= 0.6) return '#e8607f';
+          }
+          return white;
+        }
+        const lean = abs(rx) - 2.2 - max(0, z - 14) * 0.12;
+        if (hypot(lean / 1.9, (z - 17) / 5) <= 1 && abs(y - 4) <= 1.2) return y > 4 && hypot(lean / 0.9, (z - 17) / 3.8) <= 1 ? pink : white;
+        if (inBall(abs(rx), y, z, 2.6, 7, 1, 2, 2.4, 1.6)) return white;
+        if (inBall(rx, y, z, 0, 3, 3.5, 4.2, 3.8, 4)) return '#e2dcd8';
+        // 前面右邊：藍色小鳥
+        const bx = x - 8.5, blue = '#3d9be6', orange = '#f7902a';
+        if (bend(bx, y, z, [[0, 7.5, 9.5], [0, 9.5, 9]], 1.7, 0.6)) return orange;
+        if (inBall(bx, y, z, 0, 4, 10.5, 4.2, 4, 4)) {
+          if (y > 6) { const e = eye(bx, z, 2, 12, false); if (e) return e; }
+          return blue;
+        }
+        if (bend(bx, y, z, [[0, 3, 14], [1, 2, 16.5]], 1)) return '#2566b8';
+        if (inBall(abs(bx), y, z, 4.6, 3, 5.5, 1.6, 3, 2.8)) return '#2566b8'; // 翅膀
+        if (inBall(bx, y, z, 0, 3, 5, 4.4, 4.2, 4.2)) return y > 4 ? '#ffd45a' : blue;
+        if (z <= 1 && abs(abs(bx) - 2) <= 1 && y >= 3 && y <= 8) return orange;
+        // 後面中間：大熊
+        const fur = '#8d5a37', deep = '#74482c', pale = '#d9ab74';
+        if (inBall(x, y, z, 0, 1.8, 19, 3.4, 2.6, 2.6)) return y > 3 && z >= 20 && abs(x) <= 1 ? INK : pale;
+        if (inBall(x, y, z, 0, -3, 21, 6.8, 5.4, 6)) {
+          if (y > 0) { const e = eye(x, z, 3, 22.5, false); if (e) return e; }
+          return fur;
+        }
+        const ear = hypot(abs(x) - 5.3, z - 25.8);
+        if (ear <= 2.7 && abs(y + 3) <= 1.5) return y > -3 && ear < 1.4 ? pale : deep;
+        if (inBall(x, y, z, 0, -3.5, 8, 6.5, 5, 9)) return fur;
+        return inBall(abs(x), y, z, 3.5, -2, 1.5, 2.8, 4, 2.5) ? deep : null;
+      },
+    },
   });
 }

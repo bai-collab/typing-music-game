@@ -127,6 +127,12 @@ function showRecordStatus({ saved, waiting, rejected, roomWaiting, failed }) {
   else status.textContent = `✓ 已存好 ${saved} 個字，現在可以關掉網頁。`;
 }
 
+// 班級座號第一碼是年級；單字表沒有那個年級就出全部的字。
+function gradeOf(code) {
+  const grade = `${'零一二三四五六七八九'[code[0]]}年級`;
+  return Object.hasOwn(WORD_LISTS, grade) ? grade : 'all';
+}
+
 // 登入框下面的說明；需要學生注意時用黃底。
 function showLoginHelp(text, important) {
   studentIdHelp.textContent = text;
@@ -155,6 +161,7 @@ byId('start-game').addEventListener('click', async () => {
   for (const id of ['vocabulary-panel', 'keyboard-panel', 'game-footer']) byId(id).classList.remove('hidden');
   byId('start-game').classList.add('hidden');
   studentIdInput.readOnly = true;
+  gradeSelect.value = gradeOf(studentId);
   showLoginHelp('登入好了，看下面的英文單字，用鍵盤照著打', false);
   nextWord();
   const saved = await album.load(studentId);

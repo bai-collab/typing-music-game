@@ -520,5 +520,227 @@
         return null;
       },
     },
+
+    // 單獨一個大漢堡，插一支小旗
+    hamburger: {
+      size: [29, 29, 29],
+      at(x, y, z) {
+        const r = hypot(x, y);
+        if (z <= 4) return r <= (z === 0 ? 11.5 : 12.8) ? (z === 4 ? '#f6cd84' : '#d88f38') : null; // 下層麵包
+        if (z <= 8) return r <= 13.6 ? ((x * 3 + y * 5 + z * 7 + 500) % 9 === 0 ? '#8a4522' : '#5e2a14') : null; // 肉排
+        // 起司：方形，四角往下垂
+        const droop = max(0, r - 11.5) * 0.9;
+        if (abs(x) <= 12 && abs(y) <= 12 && z >= 9 - droop && z <= 10 - droop * 0.6) return '#ffcb1f';
+        if (z === 9 || z === 10) return r <= 11.5 ? '#ffcb1f' : null;
+        if (z <= 12) return r <= 12.6 ? (r > 11 ? '#ea3b30' : '#c92b28') : null; // 番茄
+        if (z <= 14) return r <= 13.2 + Math.sin(atan2(y, x) * 11) * 1.2 ? (z === 14 ? '#7ed34f' : '#4fae35') : null; // 生菜
+        if (z <= 23 && hypot(r / 13.2, (z - 15) / 8.6) <= 1) {
+          return z >= 18 && (x * 7 + y * 4 + z * 5 + 900) % 17 === 0 ? '#fff3d0' : z === 15 ? '#f6cd84' : '#eb9c36'; // 芝麻
+        }
+        if (x === 0 && y === 0 && z <= 28) return '#f2e2bd';
+        return y === 0 && x > 0 && x <= 7 && z >= 25 && z <= 28 - (x > 5) ? '#e5383b' : null;
+      },
+    },
+
+    // 切成三角形的三明治：一個平放看夾層，一個立著看三角形
+    sandwich: {
+      size: [29, 23, 29],
+      at(x, y, z) {
+        const bread = '#fbe6b4', crust = '#b9702a';
+        // 前面平放的一半：長邊朝前，是切開的那面
+        const half = 14 - (8 - y) * 0.9; // 越往後越窄
+        if (y >= -5 && y <= 9 && abs(x) <= half && z <= 13) {
+          const edge = abs(x) > half - 1.8; // 兩個短邊是吐司皮
+          if (z <= 2 || z >= 11) return edge ? crust : z === 13 ? bread : '#f3d593';
+          if (z <= 4) return y > 6 && (x + 30) % 5 < 2 ? '#b6e36a' : '#55b53a'; // 生菜
+          if (z <= 6) return '#e8392f'; // 番茄
+          if (z <= 7) return '#ffd021'; // 起司
+          return '#f28ca0'; // 火腿
+        }
+        // 後面立著的一半
+        if (y >= -10 && y <= -7 && z <= 28 && abs(x) <= 13.5 * (1 - z / 29)) {
+          if (abs(x) > 13.5 * (1 - z / 29) - 2 || z < 2) return crust;
+          return y === -7 && (x * 5 + z * 3 + 200) % 13 === 0 ? '#e9c57c' : bread;
+        }
+        return null;
+      },
+    },
+
+    // 提籃裡裝香蕉、蘋果、橘子、葡萄、西瓜
+    fruit: {
+      size: [29, 25, 29],
+      at(x, y, z) {
+        const R = 10.5 + z * 0.36;
+        const inside = hypot(x / R, y / (R * 0.8));
+        if (z <= 9 && inside <= 1) {
+          if (inside > 0.8 || z < 2) return z >= 8 ? '#e3a85c' : (floor((atan2(y, x) / PI + 1) * 14) + floor(z / 2)) % 2 ? '#c4833f' : '#8f5526';
+        }
+        // 香蕉：橫在最前面的彎條
+        if (abs(x) <= 10) {
+          const d = hypot(y - 7, z - 11 - x * x * 0.055);
+          if (d <= 2.3) return abs(x) > 8.5 ? '#7a5a1c' : d < 1 ? '#fff07a' : '#ffd521';
+        }
+        // 紅蘋果
+        if (hypot(x - 7, y + 1, z - 15) <= 5.6) return x === 5 && y > 1 && z >= 17 ? '#ffb0a0' : '#e02f34';
+        if (x === 7 && y === -1 && z >= 20 && z <= 23) return '#6b4a31';
+        if (inBall(x, y, z, 10, -1, 22.5, 2.6, 1.2, 1.3)) return '#5fb24a';
+        // 橘子
+        if (hypot(x + 7.5, y - 1, z - 14) <= 5.2) return (x * 3 + y * 7 + z * 5 + 400) % 11 === 0 ? '#ffb347' : '#ff8a12';
+        if (hypot(x + 7.5, y - 1, z - 19.4) <= 1.4) return '#4c9a3a';
+        // 紫葡萄：一顆顆小球，深淺交錯才看得出是一串
+        const grapes = [[-3, 4, 17], [0, 4, 17], [3, 4, 17], [-1.5, 5, 14.5], [1.5, 5, 14.5], [0, 6, 12], [-1.5, 2, 19.5], [1.5, 2, 19.5]];
+        for (let i = 0; i < grapes.length; i++) {
+          const [cx, cy, cz] = grapes[i];
+          if (hypot(x - cx, y - cy, z - cz) <= 1.75) return z > cz && x < cx ? '#d3a2f5' : i % 2 ? '#6a27a3' : '#9446d0';
+        }
+        // 後面一片西瓜
+        const wedge = hypot(x, z - 13);
+        if (y >= -7 && y <= -5 && z >= 13 && wedge <= 14) {
+          if (wedge > 12.5) return '#2f9a3c';
+          if (wedge > 11) return '#eaf7c8';
+          return y === -5 && (x * 3 + z * 5 + 200) % 14 === 0 ? '#2a1a1a' : '#ff4a5a';
+        }
+        return z <= 8 && inside <= 0.85 ? '#8f5526' : null;
+      },
+    },
+
+    // 一堆蔬菜：高麗菜、花椰菜、茄子、紅蘿蔔
+    vegetable: {
+      size: [29, 27, 29],
+      at(x, y, z) {
+        // 紅蘿蔔：尖頭在右前方，葉子往左上
+        const top = [-7, 6, 8], tip = [13, 9, 1.5];
+        const dx = tip[0] - top[0], dy = tip[1] - top[1], dz = tip[2] - top[2];
+        const t = ((x - top[0]) * dx + (y - top[1]) * dy + (z - top[2]) * dz) / (dx * dx + dy * dy + dz * dz);
+        if (t >= -0.05 && t <= 1 && seg(x, y, z, top, tip) <= 4.2 * (1 - max(0, t)) + 0.6) return floor(t * 14 + 1) % 4 === 0 ? '#d8610f' : '#ff8519';
+        for (const end of [[-13, 4, 14], [-10, 8, 17], [-13, 9, 9]]) {
+          if (seg(x, y, z, top, end) <= 1.5) return (x + z + 100) % 3 ? '#4cae3a' : '#8ad74e';
+        }
+        // 紫茄子：立在右邊
+        if (seg(x, y, z, [9, 1, 4], [8, -1, 13]) <= 4 - max(0, z - 8) * 0.25) return x === 7 && y > 2 ? '#a478d8' : '#6b2f9e';
+        if (hypot(x - 8, y + 1, (z - 16) * 1.6) <= 3.4 || seg(x, y, z, [8, -1, 16], [10, -1, 20]) <= 1) return '#5fa632';
+        // 花椰菜：後右
+        if (z <= 16 && hypot(x - 4, y + 8) <= 2.6) return '#b4d977';
+        for (const [cx, cy, cz] of [[4, -8, 23], [-0.5, -8, 19.5], [8.5, -8, 19.5], [4, -4, 19], [4, -11, 20]]) {
+          if (hypot(x - cx, y - cy, z - cz) <= 4.3) return (x * 3 + y * 5 + z * 7 + 300) % 5 === 0 ? '#4f9a3c' : '#2f7a34';
+        }
+        // 高麗菜：後左，一層層的葉子
+        const c = hypot(x + 7, y + 3, z - 8);
+        if (c <= 8) {
+          const vein = abs((x + 7) - Math.round(Math.sin(z * 0.6) * 2)) < 0.8 || abs(abs(x + 7) - (z - 3) * 0.6) < 0.8;
+          return vein ? '#e8fac4' : z > 12 ? '#b5e56a' : '#8fcf52';
+        }
+        return null;
+      },
+    },
+
+    // 母雞：紅雞冠、橘嘴、黃腳，頭朝 -x
+    chicken: {
+      size: [29, 19, 29],
+      at(x, y, z) {
+        const white = '#f7f2e6', shade = '#d9cdb4', red = '#e5343a', leg = '#f7a81f';
+        const ay = abs(y);
+        // 雞冠（三個圓凸）和肉垂
+        if (ay <= 1 && [[-10, 25.5, 1.8], [-7.5, 27, 2], [-5, 25.5, 1.8]].some(([cx, cz, s]) => hypot(x - cx, z - cz) <= s)) return red;
+        if (ay <= 2 && inBall(x, y, z, -10.5, 0, 16.5, 1.6, 2, 2.6)) return red;
+        // 嘴
+        if (x <= -11 && x >= -14 && ay <= (x + 14) * 0.6 && abs(z - 20) <= (x + 14) * 0.6) return z < 20 ? '#e8860f' : '#ffb82a';
+        // 頭和脖子
+        if (inBall(x, y, z, -7, 0, 20.5, 5, 4.6, 5)) {
+          if (ay >= 3.5 && hypot(x + 8.5, z - 21.5) < 1.5) return x === -9 && z === 22 ? '#ffffff' : '#22242e';
+          return white;
+        }
+        if (seg(x, y, z, [-6.5, 0, 17], [-2, 0, 12]) <= 4.6) return white;
+        // 翅膀
+        if (ay >= 6 && hypot((x - 3) / 6.5, (z - 12.5 - (x - 3) * 0.2) / 4) <= 1 && ay <= 8) {
+          return abs((z - 12.5) % 3) < 1 && x > 3 ? '#c3b294' : shade;
+        }
+        if (inBall(x, y, z, 2, 0, 11.5, 9.5, 7.4, 6.8)) return white;
+        // 翹起來的尾羽
+        if (ay <= 3) {
+          if (seg(x, y * 0.6, z, [7, 0, 13], [13, 0, 23]) <= 1.8) return shade;
+          if (seg(x, y * 0.6, z, [8, 0, 12], [14, 0, 18]) <= 1.8) return white;
+          if (seg(x, y * 0.6, z, [5, 0, 14], [9, 0, 24]) <= 1.8) return white;
+        }
+        // 腳和爪
+        const side = abs(ay - 3);
+        if (side <= 0.5 && abs(x - 1) <= 0.5 && z <= 6) return leg;
+        if (z <= 1 && x >= -3 && x <= 2 && (side <= 0.5 || x <= -2 && side <= 2 && z === 0)) return leg;
+        return null;
+      },
+    },
+
+    // 生日：插蠟燭的兩層蛋糕，旁邊一頂派對帽和一個禮物
+    birthday: {
+      size: [29, 27, 29],
+      at(x, y, z) {
+        const r = hypot(x, y + 4);
+        // 兩層蛋糕（藍色和粉紅色，和草莓蛋糕分開）
+        if (z <= 8 && r <= 10.5) {
+          if (z === 8 || r > 9.5 && z === 7 && slice(x, y + 4, 24) % 3 === 0) return '#fff6ea';
+          return z === 3 || z === 4 ? '#ffd23f' : '#3f9ae6';
+        }
+        if (z > 8 && z <= 15 && r <= 7.6) {
+          if (z === 15 || r > 6.6 && z === 14 && slice(x, y + 4, 18) % 3 === 0) return '#fff6ea';
+          return z === 11 || z === 12 ? '#fff6ea' : '#f0609a';
+        }
+        // 三根分開的蠟燭和火苗
+        for (const [cx, color] of [[-5, '#2fa84a'], [0, '#3f74e0'], [5, '#8e44c9']]) {
+          const dx = x - cx, dy = y + 4;
+          if (abs(dx) <= 0.5 && abs(dy) <= 0.5 && z >= 16 && z <= 22) return z % 3 ? color : '#ffffff';
+          if (z === 23 && dx === 0 && dy === 0) return '#5a3d22';
+          if (z >= 24 && z <= 28 && hypot(dx, dy) <= [1, 1.6, 1.3, 0.8, 0.4][z - 24]) return z < 26 ? '#ff8a1f' : '#ffd83a';
+        }
+        // 派對帽（右前）
+        const h = hypot(x - 8, y - 7);
+        if (z <= 13 && h <= 5.2 * (1 - z / 15)) return floor(z / 3) % 2 ? '#ffd23f' : '#e5383b';
+        if (hypot(x - 8, y - 7, z - 14.5) <= 2) return '#ffffff';
+        // 小禮物（左前）
+        const gx = x + 8, gy = y - 7;
+        if (abs(gx) <= 4 && abs(gy) <= 4 && z <= 7) return abs(gx) < 1 || abs(gy) < 1 ? '#ffd23f' : '#3fbf6a';
+        if (z >= 8 && z <= 10 && abs(gy) <= 0.5 && hypot(abs(gx) - 2, z - 8.6) <= 1.8) return '#ffd23f';
+        return null;
+      },
+    },
+
+    // 餵：一隻手拿著碗撒飼料，下面兩隻小雞張嘴吃
+    feed: {
+      size: [29, 19, 29],
+      at(x, y, z) {
+        const skin = '#f4c29b', grain = '#f2c14e';
+        // 手指從碗的前面包住，拇指扣住碗口，袖子往右
+        for (const [a, b] of [[[9, 4, 20], [0, 6, 19]], [[10, 4, 17], [1, 6, 16]]]) {
+          if (seg(x, y, z, a, b) <= 1.35) return b[2] > 17 ? skin : '#e9b088';
+        }
+        if (seg(x, y, z, [8, 4, 23], [3, 5, 25]) <= 1.4) return skin;
+        if (inBall(x, y, z, 9, 1, 20, 3.6, 5, 4.6)) return skin;
+        if (seg(x, y, z, [10, 0, 19.5], [14, 0, 18]) <= 3.6) return x <= 11 ? '#ffffff' : '#e5483f';
+        // 傾斜的飼料碗（開口朝左下）
+        const c = 0.8, s = 0.6;
+        const u = x * c + (z - 22) * s, w = -x * s + (z - 22) * c;
+        const R = 3.2 + (w + 3) * 0.85;
+        if (w >= -3 && w <= 2 && hypot(u, y) <= R) {
+          if (w > 0.5 && hypot(u, y) < R - 1.3) return (x + y * 3 + z * 5 + 300) % 3 ? grain : '#c98a2a';
+          return w >= 1 ? '#ffffff' : '#3f8fd6';
+        }
+        // 撒下來的飼料
+        for (const [gx, gy, gz] of [[-4, 3, 18], [-5, 4, 16], [-3, 4, 14], [-4, 3, 12], [-2, 5, 11], [-3, 4, 9], [-1, 4, 7], [-2, 5, 5], [0, 4, 3]]) {
+          if (abs(x - gx) <= 1 && abs(y - gy) <= 0.5 && abs(z - gz) <= 0.5) return grain;
+        }
+        // 兩隻小黃雞
+        const chick = (X, Y, dir) => { // dir：臉朝的方向（往中間）
+          const U = X * dir;
+          if (abs(Y) <= 3.2 && hypot(U - 3, z - 9, Y) <= 3.6) {
+            if (abs(Y) >= 2 && hypot(U - 4.5, z - 10) < 1.2) return '#22242e';
+            return '#ffd92e';
+          }
+          if (U > 6 && U <= 8.5 && abs(Y) <= 1 && abs(z - 9 + (U - 6) * 0.3) <= (8.8 - U) * 0.6) return '#f7801e';
+          if (hypot(U / 4.6, Y / 4, (z - 4.6) / 3.6) <= 1) return abs(Y) > 3 && U < 2 ? '#f0b81c' : '#ffd92e';
+          return z <= 1 && abs(abs(Y) - 2) < 1 && U >= -1 && U <= 2 ? '#f7801e' : null;
+        };
+        return chick(x + 10, y - 2, 1) || chick(x - 9, y - 4, -1)
+          || (z === 0 && hypot(x + 1, y - 4) <= 3 && (x * 3 + y * 5 + 90) % 4 === 0 ? grain : null);
+      },
+    },
   });
 }

@@ -1,5 +1,5 @@
 // 對戰用的圖：玩家和怪物。名稱前面加 @，才不會和英文單字撞名。
-// 沒有圖的單字，對手就從怪物裡挑一隻。
+// 沒有圖的單字，對手就從怪物裡挑一隻。怪物一律是黑色的，學生才不會以為牠就是那個單字的意思。
 
 const PLAYER = '@player';
 const MONSTERS = ['@slime', '@ghost', '@bat', '@mushroom', '@eyeball', '@cactus', '@robot', '@dragon'];
@@ -98,7 +98,7 @@ const MONSTERS = ['@slime', '@ghost', '@bat', '@mushroom', '@eyeball', '@cactus'
         if (abs(a - 4) + (z - 18) * 0.5 < 3 && z >= 17 && z <= 23 && abs(y) <= 1.5) return y > 0.5 && abs(a - 4) < 1 ? '#f59bb0' : '#5b3a94';
         if (inBall(x, y, z, 0, 0, 11.5, 7.2, 6, 7.5)) {
           if (y > 2.5) {
-            const face = angryEye(x, z, 3, 13, 2.2, '#e5483f') ?? fangs(x, z, 8.8, 2.6);
+            const face = angryEye(x, z, 3, 13, 2.2, '#ff3b30') ?? fangs(x, z, 8.8, 2.6);
             if (face) return face;
           }
           return z < 8 ? '#7a4fb8' : '#5b3a94';
@@ -115,7 +115,7 @@ const MONSTERS = ['@slime', '@ghost', '@bat', '@mushroom', '@eyeball', '@cactus'
           const eye = y > 4 ? angryEye(x, z, 4.4, 16, 2.7, DARK) : null;
           if (eye) return eye;
           const spot = [[-10.5, 2, 18, 2.8], [10.5, 1, 18, 3], [-1, 4, 24, 3.2], [5, -9, 17, 3.2], [-7, -8, 17, 3]];
-          return spot.some(([a, b, c, r]) => inBall(x, y, z, a, b, c, r)) ? WHITE : '#d8433c';
+          return spot.some(([a, b, c, r]) => inBall(x, y, z, a, b, c, r)) ? '#f3dcc0' : '#d8433c';
         }
         if (z < 12 && hypot(x, y) < 7.8 - abs(z - 4) * 0.12) {
           if (y > 3) {
@@ -218,4 +218,18 @@ const MONSTERS = ['@slime', '@ghost', '@bat', '@mushroom', '@eyeball', '@cactus'
       },
     },
   });
+
+  // 把怪物塗黑：原本的顏色只留深淺，眼睛和牙齒維持原色。outline 是外圍的淺色細邊，在深色背景上才看得到。
+  const KEEP = [WHITE, '#ff3b30', '#7b3fd0', '#ffc93c'];
+  const blacken = color => {
+    if (!color || KEEP.includes(color)) return color;
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+    const gray = floor(14 + (r * 0.3 + g * 0.59 + b * 0.11) * 0.2).toString(16).padStart(2, '0');
+    return `#${gray.repeat(3)}`;
+  };
+  for (const name of MONSTERS) {
+    const { at } = SPRITES[name];
+    SPRITES[name].at = (x, y, z) => blacken(at(x, y, z));
+    SPRITES[name].outline = '#8fa3a8';
+  }
 }

@@ -744,5 +744,397 @@
         return z === 0 && hypot(x / 14.4, y / 9.4) <= 1 ? '#5a6fb0' : null;
       },
     },
+
+    restaurant: { swing: true, // 紅白遮雨棚的店面，屋頂大招牌上是刀和叉
+      size: [29, 17, 30],
+      at(x, y, z) {
+        // 招牌：黃色圓牌，左叉右刀
+        const Z = z - 21, r = hypot(x, Z);
+        if (within(y, 0, 2) && r <= 8.6 && z >= 13) {
+          if (r > 7.2) return '#e5483f';
+          if (y === 2) {
+            const fork = within(Z, -6, 1) && x === -3 || within(Z, 0, 1) && within(x, -5, -1) || within(Z, 2, 5) && (x === -5 || x === -3 || x === -1);
+            const knife = within(Z, -6, 0) && within(x, 3, 4) || within(Z, 0, 5) && within(x, 2, 4) && !(Z === 5 && x === 2);
+            if (fork || knife) return '#2b2e3a';
+          }
+          return '#ffe27a';
+        }
+        // 遮雨棚
+        if (within(z, 10, 13) && abs(x) <= 14 && within(y, 2, 7) && abs(z - (13 - (y - 2) * 0.5)) <= 0.8) return floor((x + 30) / 3) % 2 ? '#ffffff' : '#e5483f';
+        // 門口的小圓桌和盤子
+        const table = hypot(x - 8, y - 6);
+        if (z === 4 && table <= 3) return table <= 1.4 ? '#f58220' : '#ffffff';
+        if (table < 0.8 && z < 4) return '#c9ced8';
+        if (abs(x) > 13 || !within(y, -6, 2)) return null;
+        if (z > 12) return null;
+        if (z === 12) return '#c98a4b';
+        if (y === 2) {
+          if (abs(x + 1) <= 2 && z <= 8) return abs(x + 1) === 2 || z === 8 ? '#ffffff' : '#8a5230';
+          if (within(x, -11, -5) && within(z, 3, 8)) return x === -11 || x === -5 || z === 3 || z === 8 || x === -8 ? '#8a5230' : '#8fd8f5';
+          if (within(x, 4, 12) && within(z, 3, 8)) return x === 4 || x === 12 || z === 3 || z === 8 || x === 8 ? '#8a5230' : '#8fd8f5';
+        }
+        return z === 0 ? '#b9a184' : '#ffe6b8';
+      },
+    },
+
+    supermarket: { swing: true, // 整面貨架擺滿商品，上面是購物車招牌，前面停一台小推車
+      size: [27, 15, 29],
+      at(x, y, z) {
+        const goods = ['#e5483f', '#f7d52e', '#3aa648', '#f58220', '#3f8fd6', '#f78fbf', '#a066d6'];
+        // 招牌：藍底白色購物車
+        if (z >= 19 && within(y, -6, -4) && abs(x) <= 13) {
+          if (z === 19 || z === 28 || abs(x) === 13) return '#f7d52e';
+          const cart = ['###..............', '..###############', '...##.##.##.##.#.', '...##############',
+            '....##.##.##.##..', '....############.', '.....##.....##...', '.....##.....##...'];
+          return y === -4 && cart[27 - z]?.[x + 8] === '#' ? '#ffffff' : '#1f6fd0';
+        }
+        // 小推車：紅把手、鐵籃、商品
+        if (within(x, 3, 11) && within(y, 3, 7)) {
+          if (within(z, 1, 2) && (x === 4 || x === 10) && (y === 3 || y === 7)) return '#20242c';
+          if (within(z, 3, 8)) {
+            const edge = x === 3 || x === 11 || y === 3 || y === 7;
+            if (z === 3 || edge && (z === 8 || x % 2 === 1)) return '#5a6478';
+          }
+          if (within(z, 4, 10) && within(x, 4, 10) && within(y, 4, 6)) return goods[floor(x / 3) % 7];
+        }
+        if (within(x, 0, 2) && within(y, 3, 7) && z === 10) return '#e5282f';
+        if (x === 2 && within(y, 3, 7) && within(z, 8, 9) && (y === 3 || y === 7)) return '#e5282f';
+        // 三層貨架
+        if (abs(x) <= 13 && within(y, -6, -1)) {
+          if (y <= -5 && z < 19) return '#8a93a8';
+          if (z === 1 || z === 7 || z === 13 || abs(x) === 13 && z < 19) return '#eef1f7';
+          if (z >= 2 && z < 18 && within(y, -3, -1)) {
+            const i = floor((x + 12) / 3), level = floor((z - 2) / 6), up = (z - 2) % 6;
+            const tall = (i + level) % 2 ? 4 : 3;
+            if ((x + 12) % 3 !== 2 && abs(x) < 13 && up < tall) return up === 1 && y === -1 ? '#ffffff' : goods[(i * 3 + level * 2) % 7];
+          }
+        }
+        return z === 0 && abs(x) <= 13 && abs(y) <= 7 ? (floor((x + 30) / 4) + floor((y + 30) / 4)) % 2 ? '#c9d2e2' : '#e8ecf2' : null;
+      },
+    },
+
+    'post office': { swing: true, // 綠色郵局：大信封招牌，門口一綠一紅兩個郵筒
+      size: [29, 19, 30],
+      at(x, y, z) {
+        // 大信封
+        if (within(y, -1, 1) && abs(x) <= 10 && within(z, 16, 29)) {
+          if (abs(x) === 10 || z === 16 || z === 29) return '#14653a';
+          if (y === 1 && (abs(z - (28 - (9 - abs(x)) * 0.8)) < 0.8 || z < 22 && abs(abs(x) - 9 + (z - 17) * 0.9) < 0.8)) return '#d9534a';
+          return '#ffffff';
+        }
+        // 兩個郵筒
+        for (const [px, paint, dark] of [[-10, '#2fbf62', '#14653a'], [10, '#f03a30', '#8f1a14']]) {
+          if (abs(x - px) <= 3 && within(y, 4, 8)) {
+            if (within(z, 3, 11)) return y === 8 && z === 9 && abs(x - px) <= 2 ? '#20242c' : y === 8 && within(z, 5, 6) && abs(x - px) <= 1 ? '#ffffff' : paint;
+            if (z === 12) return dark;
+            if (z === 13 && abs(x - px) <= 2) return dark;
+          }
+          if (abs(x - px) <= 1 && within(y, 5, 7) && within(z, 1, 2)) return '#4a5064';
+        }
+        if (abs(x) <= 13 && within(y, -8, 1) && within(z, 1, 15)) {
+          if (z >= 13) return '#14653a';
+          if (y === 1) {
+            if (abs(x) <= 3 && z <= 9) return abs(x) === 3 || z === 9 || x === 0 ? '#ffffff' : '#8fd8f5';
+            if (within(abs(x), 5, 6) && within(z, 4, 10)) return '#8fd8f5';
+          }
+          if (abs(x) === 13 && within(y, -5, -2) && within(z, 4, 10)) return '#8fd8f5';
+          return '#25a35a';
+        }
+        return z === 0 && abs(x) <= 14 && abs(y) <= 9 ? '#b7bfd0' : null;
+      },
+    },
+
+    'police station/officer': { swing: true, // 藍白警察局：警徽、紅藍警示燈，前面站一位警察
+      size: [29, 19, 30],
+      at(x, y, z) {
+        // 警察
+        const px = x - 9, py = y - 6;
+        if (abs(px) <= 3.5 && abs(py) <= 2.5) {
+          if (z <= 4 && within(abs(px), 0.5, 2.5) && abs(py) <= 1) return z === 0 ? '#20242c' : '#23386e';
+          if (within(z, 5, 10) && abs(py) <= 1) {
+            if (abs(px) === 3) return z < 7 ? '#f5c9a0' : '#2f56b0';
+            if (py === 1 && px === -1 && z === 8) return '#ffd23f';
+            if (z === 5) return '#20242c';
+            return abs(px) <= 2 ? '#2f56b0' : null;
+          }
+          if (within(z, 11, 15) && abs(px) <= 2 && abs(py) <= 2) {
+            if (py === 2 && abs(px) === 1 && z === 13) return '#2b2e3a';
+            return py < 0 && z > 12 ? '#3a2a22' : '#f5c9a0';
+          }
+          if (z === 16) return py === 2 && px === 0 ? '#ffd23f' : '#1d2f66';
+          if (within(z, 17, 18) && abs(px) <= 2 && abs(py) <= 2) return '#23408c';
+        }
+        // 正面大警徽：金色盾牌加白星
+        const wide = z >= 16 ? 6 : 6 - (16 - z) * 0.85;
+        if (within(y, 1, 3) && within(z, 11, 22) && abs(x + 3) <= wide) {
+          if (y === 3 && star(x + 3, z - 17, 1.8, 4.6)) return '#ffffff';
+          return abs(x + 3) > wide - 1.2 || z === 22 ? '#a86d0a' : '#ffc21f';
+        }
+        // 屋頂警示燈
+        if (within(z, 20, 25) && within(y, -5, -1)) {
+          if (z === 20 && abs(x + 3) <= 8) return '#3b4050';
+          if (inBall(x, y, z, -8, -3, 21, 3, 2.6, 4)) return '#ff2f2f';
+          if (inBall(x, y, z, 2, -3, 21, 3, 2.6, 4)) return '#2f7fff';
+        }
+        if (within(x, -14, 8) && within(y, -8, 1) && within(z, 1, 19)) {
+          if (z >= 18) return '#23408c';
+          if (y === 1) {
+            if (abs(x + 3) <= 3 && z <= 8) return abs(x + 3) === 3 || z === 8 || x === -3 ? '#23408c' : '#8fd8f5';
+            if ((within(x, -12, -9) || within(x, 3, 6)) && within(z, 3, 8)) return '#8fd8f5';
+          }
+          if (within(z, 9, 10)) return (floor((x + 30) / 2) + z) % 2 ? '#2f6fe0' : '#ffffff';
+          return '#f1f4fa';
+        }
+        return z === 0 && abs(x) <= 14 && abs(y) <= 9 ? '#8d95a5' : null;
+      },
+    },
+
+    office: room(
+      (x, y) => (floor((x + 30) / 5) + floor((y + 30) / 5)) % 2 ? '#6f7f9c' : '#7d8dab',
+      () => '#e8e2d0',
+      '#b0a488',
+      (x, y, z) => {
+        // 靠後牆的高檔案櫃
+        if (cube(x, y, z, -13, -6, -12, -7, 2, 17)) {
+          if (y === -7) {
+            if (z % 5 === 2) return '#4a5064';
+            if (abs(x + 9.5) <= 1.5 && z % 5 === 0) return '#2b2e3a';
+          }
+          return '#aab3c4';
+        }
+        // 大辦公桌
+        if (cube(x, y, z, -6, 11, -5, 3, 9, 10)) {
+          if (z === 10 && within(x, -1, 7) && within(y, 0, 2)) return (x + y) % 2 ? '#3b4050' : '#c9ced8'; // 鍵盤
+          return '#b9793f';
+        }
+        if (cube(x, y, z, -6, -5, -4, 2, 2, 8) || cube(x, y, z, 6, 11, -4, 3, 2, 8)) return y === 3 && within(x, 8, 9) && z % 3 === 1 ? '#ffe08a' : '#8a5230';
+        // 螢幕
+        if (within(x, -3, 9) && within(y, -4, -3) && within(z, 13, 20)) {
+          if (y === -4 || x === -3 || x === 9 || z === 13 || z === 20) return '#20242c';
+          return z === 18 && within(x, -1, 5) || z === 16 && within(x, -1, 7) ? '#ffffff' : '#3fb0f0';
+        }
+        if (within(x, 2, 4) && within(y, -4, -3) && within(z, 11, 12)) return '#20242c';
+        // 文件和馬克杯
+        if (cube(x, y, z, -5, -2, -1, 2, 11, 13)) return z === 12 ? '#d5d0c2' : '#ffffff';
+        if (hypot(x - 10, y) <= 1.5 && within(z, 11, 13)) return '#e5483f';
+        // 有輪子的辦公椅
+        const cx = x - 2, cy = y - 8;
+        if (abs(cx) <= 3.5 && abs(cy) <= 3) {
+          if (within(z, 6, 7)) return '#2f3442';
+          if (cy >= 2 && within(z, 8, 14) && abs(cx) <= 3) return '#3b4358';
+        }
+        if (abs(cx) < 1 && abs(cy) < 1 && within(z, 3, 5)) return '#c9ced8';
+        return z === 2 && (abs(cx) <= 3 && abs(cy) < 1 || abs(cy) <= 3 && abs(cx) < 1) ? '#20242c' : null;
+      },
+    ),
+
+    toilet: { swing: true, // 一座大馬桶：水箱、掀起的蓋子、藍色的水，旁邊一捲衛生紙
+      size: [29, 23, 27],
+      at(x, y, z) {
+        const X = x + 3;
+        // 水箱和沖水鈕
+        if (abs(X) <= 9 && within(y, -11, -5)) {
+          if (within(z, 9, 21)) return X === -5 && y === -5 && within(z, 18, 19) ? '#8d95a5' : '#f4f7ff';
+          if (within(z, 22, 23)) return '#c9d8ee';
+        }
+        // 掀起來靠著水箱的蓋子
+        const lid = hypot(X / 7.4, (z - 18) / 7.6);
+        if (within(y, -4, -3) && lid <= 1) return lid > 0.75 ? '#8fc3ee' : '#d8ebff';
+        // 座圈和馬桶肚
+        const bowl = hypot(X / 8.6, (y - 3) / 8);
+        if (within(z, 10, 11) && bowl <= 1) return bowl > 0.62 ? (z === 11 ? '#ffffff' : '#c9d8ee') : z === 10 ? '#3fb8f0' : null;
+        if (within(z, 4, 9) && bowl <= 0.5 + (z - 4) * 0.09) return bowl < 0.55 && z === 9 ? '#3fb8f0' : '#eef3fc';
+        if (within(z, 0, 3) && hypot(X / 5, (y - 1) / 5.5) <= 1) return z === 0 ? '#c9d2e2' : '#e4ebf8';
+        if (abs(X) <= 6 && within(y, -8, -3) && within(z, 4, 9)) return '#e4ebf8';
+        // 衛生紙架
+        if (abs(x - 11) <= 0.5 && abs(y) <= 0.5 && z <= 13) return '#8d95a5';
+        if (z === 0 && hypot(x - 11, y) <= 2.6) return '#8d95a5';
+        const roll = hypot(y - 1, z - 14);
+        if (within(x, 9, 13) && roll <= 3.6) return roll < 1.2 ? '#b9793f' : '#ffffff';
+        return x >= 9 && x <= 11 && abs(y - 4.5) <= 0.5 && within(z, 7, 13) ? '#ffffff' : null;
+      },
+    },
+
+    island: { // 四面都是海的小圓島，上面兩棵椰子樹
+      size: [29, 29, 29],
+      at(x, y, z) {
+        const r = hypot(x, y);
+        // 兩棵往兩邊彎的椰子樹和椰子
+        for (const [bx, lean, high, tx] of [[-1, -6, 23, -7], [2, 6, 17, 8]]) {
+          const t = (z - 6) / (high - 6);
+          if (within(t, 0, 1) && hypot(x - bx - lean * t * t, y) <= 1.5) return z % 3 ? '#b97a42' : '#86552c';
+          const lx = x - tx, far = hypot(lx, y);
+          const leaf = abs(((atan2(y, lx) / PI * 3 + 6.5) % 1) - 0.5) * PI / 3 * far;
+          if (far <= 7.4 && leaf <= 2.4 * (1 - far / 10) + 0.5 && abs(z - (high + 1.8 - (far - 2.5) ** 2 * 0.17)) <= 1.1) return far < 4 ? '#2f9436' : '#4cc04a';
+          if (inBall(x, y, z, tx, 1.8, high - 0.8, 1.7) || inBall(x, y, z, tx + 2, -0.5, high - 0.8, 1.7)) return '#7a4a28';
+        }
+        // 沙丘和一小片草
+        const dune = 3 + 3.6 * sqrt(max(0, 1 - (r / 9.6) ** 2));
+        if (r <= 9.6 && z <= dune) {
+          if (z > dune - 1 && hypot(x + 1, y + 2) < 4) return '#69b84a';
+          return (floor(x + 20) * 7 + floor(y + 20) * 3) % 11 === 0 ? '#e0bd70' : '#f8da8c';
+        }
+        // 繞一圈的海
+        if (r > 14.4 || z > 3) return null;
+        if (z === 3 && (r < 11.2 || within(r, 12.6, 13.4) && slice(x, y, 12) % 2)) return '#ffffff';
+        if (z === 3 && r < 12) return '#7fdcf5';
+        return z < 2 ? '#1c62b4' : '#2b8fe0';
+      },
+    },
+
+    spring: { swing: true, // 粉紅花開滿樹、綠草地小花、飛舞的蝴蝶
+      size: [29, 21, 29],
+      at(x, y, z) {
+        // 兩隻蝴蝶：上翅大、下翅小，翅膀上有圓點
+        for (const [bx, by, bz, outer, inner] of [[8.5, 2, 21, '#ffd21f', '#f5601c'], [8.5, 6, 11, '#b074ff', '#ffffff']]) {
+          const dx = abs(x - bx), dz = z - bz;
+          if (abs(y - by) <= 0.5) {
+            if (dx < 1) return within(dz, -3, 3) ? '#a8622a' : null;
+            if (dx < 2 && within(dz, 4, 5)) return '#e8ecf2'; // 觸角
+            if (hypot((dx - 2.8) / 3.2, (dz - 1.6) / 2.8) <= 1) return hypot(dx - 3.5, dz - 2) < 1.2 ? inner : outer;
+            if (hypot((dx - 1.8) / 2.2, (dz + 2) / 2) <= 1) return outer;
+          }
+        }
+        // 開滿花的樹
+        const tx = x + 5.5, ty = y + 2;
+        if (z < 15 && hypot(tx, ty) < 2 + max(0, 3 - z) * 0.6) return '#7a5236';
+        if (within(z, 10, 16) && abs(ty) <= 1 && (abs(tx - (z - 10) * 0.8) < 1 || abs(tx + (z - 10) * 0.8) < 1)) return '#7a5236';
+        if (inBall(x, y, z, -5.5, -2, 21, 8, 7.5, 7) || inBall(x, y, z, -10, 0, 17, 4.6) || inBall(x, y, z, -1, -1, 17.5, 4.8) || inBall(x, y, z, -5.5, 2, 16.5, 4.4)) {
+          const speck = (floor(x + 30) * 7 + floor(y + 30) * 5 + floor(z) * 3) % 11;
+          return speck === 0 ? '#ffffff' : speck === 5 ? '#f4568f' : speck % 2 ? '#ff9ec4' : '#ffbcd6';
+        }
+        // 草地上的花
+        for (const [fx, fy, paint] of [[-10, 6, '#f7d52e'], [-4, 8, '#ffffff'], [1, 5, '#e5483f'], [3, -5, '#f7d52e'], [11, -3, '#ffffff'], [12, 5, '#f78fbf'], [-12, -5, '#ffffff']]) {
+          const near = hypot(x - fx, y - fy);
+          if (z === 4 && near <= 2) return near < 0.8 ? '#f58220' : paint;
+          if (near < 0.8 && within(z, 2, 3)) return '#2f8a35';
+        }
+        if (hypot(x / 14.4, y / 10.4) > 1) return null;
+        if (z < 2) return z === 1 ? '#7ed44a' : '#8a6a45';
+        return z === 2 && (floor(x + 30) * 3 + floor(y + 30) * 7) % 13 === 0 ? '#5fb83a' : null;
+      },
+    },
+
+    summer: { swing: true, // 大太陽、藍黃陽傘、一大片西瓜
+      size: [29, 19, 30],
+      at(x, y, z) {
+        // 大太陽
+        const sx = x - 6, sz = z - 21;
+        if (within(y, -7, -5)) {
+          if (hypot(sx, sz) <= 5.8) return '#ffd21f';
+          if (y === -6 && rays(sx, sz, 6.8, 8.6, 1.7)) return '#ff8c1f';
+        }
+        // 陽傘
+        const ux = x + 7, uy = y + 1, r = hypot(ux, uy);
+        if (r <= 7.4 && within(z, 17 - (r / 7.4) ** 2 * 4.5, 19 - (r / 7.4) ** 2 * 4.5)) return slice(ux, uy, 8) % 2 ? '#ffe04a' : '#2f7fe0';
+        if (r < 0.8 && within(z, 2, 20)) return '#eef1f7';
+        // 一片西瓜：下面是綠皮，上面是紅肉黑子
+        const wx = x - 3, wz = z - 13;
+        const curve = hypot(wx, wz);
+        if (within(y, 4, 6) && wz <= 0 && curve <= 10.5) {
+          if (curve > 9) return '#1f8a3a';
+          if (curve > 7.8) return '#e9f8c8';
+          if (y === 6 && [[-4, -2], [0, -2], [4, -2], [-2, -5], [2, -5]].some(([a, b]) => abs(wx - a) <= 0.5 && within(wz - b, -1, 0))) return '#2b1a12';
+          return '#ff4650';
+        }
+        if (z >= 2 || abs(x) > 14 || abs(y) > 9) return null;
+        return (floor(x + 30) * 7 + floor(y + 30) * 3) % 11 === 0 ? '#e0bd70' : '#f8da8c';
+      },
+    },
+
+    fall: { // 橘紅色的樹、飄下來的葉子、地上一堆落葉
+      size: [29, 25, 29],
+      at(x, y, z) {
+        const leaves = ['#f0601c', '#d8321f', '#ffab1f'];
+        // 飄在半空的葉子：菱形加一小段葉梗
+        for (const [lx, ly, lz, i] of [[9, 3, 20, 0], [11, 4, 12, 2], [5, 7, 8, 1], [-10, 7, 10, 2], [10, 2, 27, 2], [-11, 2, 27, 0]]) {
+          if (abs(y - ly) <= 0.5) {
+            if (abs(x - lx) * 0.8 + abs(z - lz) <= 2.4) return leaves[i];
+            if (x === lx - 2 && z === lz - 1) return '#7a4a28';
+          }
+        }
+        // 樹幹和往外伸的樹枝
+        const tx = x + 2;
+        if (z < 16 && hypot(tx, y) < 2.2 + max(0, 3 - z) * 0.7) return '#6b4428';
+        if (within(z, 9, 19) && abs(y) <= 1 && (abs(tx - (z - 9) * 0.8) < 1 || abs(tx + (z - 9) * 0.8) < 1)) return '#6b4428';
+        for (const [bx, by, bz, size, i] of [[-2, 0, 23, 5.5, 0], [-9, 0, 19, 4.6, 2], [5, 0, 19, 4.6, 1], [-2, 4, 18, 4, 1], [-2, -4, 19, 4, 2]]) {
+          if (inBall(x, y, z, bx, by, bz, size)) return leaves[(floor(x / 2) + floor(z / 2)) % 4 === 0 ? (i + 1) % 3 : i];
+        }
+        // 落葉堆
+        if (z > 1 && (inBall(x, y, z, 7, 3, 1.5, 5.5, 4.5, 3.5) || inBall(x, y, z, -8, 5, 1.5, 3.5, 3, 2.5))) return leaves[abs(floor(x) * 5 + floor(y) * 3 + z) % 3];
+        if (z > 2 || hypot(x / 14.4, y / 12.4) > 1) return null;
+        if (z === 2) {
+          // 零散的落葉（用雜亂的算式，才不會排成斜線）
+          const spot = floor(abs(Math.sin(floor(x / 2) * 12.9 + floor(y / 2) * 78.2) * 4375)) % 9;
+          return spot < 3 ? leaves[spot] : null;
+        }
+        return z === 1 ? '#a87a45' : '#7a5236';
+      },
+    },
+
+    winter: { swing: true, // 戴帽子圍圍巾的雪人、積雪的松樹、飄雪
+      size: [29, 19, 30],
+      at(x, y, z) {
+        const sx = x - 5;
+        // 帽子
+        if (within(z, 25, 29) && hypot(sx, y) <= 3) return z === 25 ? '#e5483f' : '#2b2e3a';
+        if (z === 24 && hypot(sx, y) <= 5) return '#2b2e3a';
+        // 紅蘿蔔鼻子、煤炭眼睛和釦子
+        if (within(y, 4, 8) && within(z, 19, 20) && abs(sx) <= (8 - y) * 0.3 + 0.2) return '#ff8c1f';
+        if (within(z, 21, 22) && within(abs(sx), 1.5, 2.5) && within(y, 3, 4)) return '#20242c';
+        if (abs(sx) < 1 && (y === 5 && z === 14 || y === 5 && z === 12 || y === 7 && z === 8)) return '#20242c';
+        // 圍巾
+        if (within(z, 16, 17) && hypot(sx, y) <= 5) return '#e5282f';
+        if (within(sx, 2, 3) && within(y, 4, 5) && within(z, 11, 15)) return z === 11 ? '#f7d52e' : '#e5282f';
+        // 身體三顆雪球
+        if (inBall(x, y, z, 5, 0, 20.5, 4.6)) return '#ffffff';
+        if (inBall(x, y, z, 5, 0, 13, 5.2)) return '#f4f8ff';
+        if (inBall(x, y, z, 5, 0, 6, 7.4, 7.4, 5.6)) return '#eaf2ff';
+        // 樹枝手
+        const out = abs(sx);
+        if (abs(y) <= 0.5 && within(out, 4, 9) && (abs(z - 13 - (out - 4) * 0.7) < 0.8 || out === 7 && within(z, 16, 17))) return '#8a5230';
+        // 松樹：三層，每層上緣積雪
+        const px = x + 9, py = y + 2;
+        for (const [base, tall, wide] of [[5, 9, 6], [11, 8, 5], [17, 8, 4]]) {
+          const t = (z - base) / tall, far = hypot(px, py);
+          if (within(t, 0, 1) && far <= wide * (1 - t) + 0.4) return t > 0.5 || far > wide * (1 - t) - 1.2 && t < 0.15 ? '#ffffff' : '#2f8f5a';
+        }
+        if (within(z, 1, 4) && hypot(px, py) <= 1.5) return '#7a5236';
+        // 雪花
+        for (const [fx, fz] of [[-3, 27], [13, 17], [-13, 25], [-2, 18], [12, 27], [-4, 10], [-13, 13]]) {
+          if (y === 3 && abs(x - fx) + abs(z - fz) <= 1) return '#bfe6ff';
+        }
+        if (hypot(x / 14.4, y / 9.4) > 1) return null;
+        return z === 0 ? '#a9c4e8' : z === 1 ? '#f4f8ff' : null;
+      },
+    },
+
+    dark: { swing: true, // 黑漆漆的夜裡，房子只有一扇窗亮著，草叢裡有一雙眼睛
+      size: [29, 19, 29],
+      at(x, y, z) {
+        const hx = x + 3, roof = 24 - abs(hx) * 0.9;
+        // 草叢裡發亮的眼睛
+        if (y === 8 && (x === 9 || x === 12) && within(z, 4, 5)) return '#e8ff4a';
+        if (inBall(x, y, z, 10.5, 4, 3, 4.6, 3.4, 4.6)) return '#27233f';
+        // 屋頂（邊緣亮一點，輪廓才看得到）
+        if (abs(y + 1) <= 6 && abs(hx) <= 11 && within(z, roof - 2.4, roof) && z >= 13) return z > roof - 1 && (y === 5 || y === -7 || abs(hx) < 1) ? '#8d80d0' : '#4a3f82';
+        if (abs(hx) <= 9 && abs(y + 1) <= 5 && z <= roof - 2) {
+          if (y === 4) {
+            // 唯一亮著的窗
+            if (within(hx, -6, 0) && within(z, 6, 12)) return hx === -3 || z === 9 ? '#8a5a10' : '#ffe032';
+            if (within(hx, -7, 1) && within(z, 5, 13)) return '#8a6a20';
+            if (within(hx, 3, 6) && z <= 9) return '#1c1830';
+          }
+          return abs(hx) === 9 && y === 4 ? '#6a5ea8' : '#373062';
+        }
+        // 星星
+        if (y === -6) for (const [fx, fz] of [[11, 24], [-13, 22], [8, 17], [-9, 27], [13, 14]]) {
+          if (abs(x - fx) + abs(z - fz) <= 1) return '#fff6b0';
+        }
+        if (abs(x) > 14 || abs(y) > 9) return null;
+        if (z > 1) return null;
+        return z === 1 && within(hx, -7, 1) && within(y, 5, 9) && abs(hx + 3) <= y - 2 ? '#b89a2a' : '#2c2850'; // 窗戶照在地上的光
+      },
+    },
   });
 }
