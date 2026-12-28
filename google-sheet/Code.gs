@@ -3,14 +3,17 @@
  * 「單字紀錄」欄是 JSON，每個單字累計一筆，例如：
  *   {"cat":{"次數":2,"打錯":1,"秒數":8}}
  * 「房間」欄也是 JSON：每樣東西擺在哪一格、朝哪個方向，以及牆上掛的徽章。
+ * 「最近收過的編號」欄用來認出網路不穩時重送的紀錄，避免重複計算。
  * 下一行讓這支程式只能碰這一份試算表，不能碰你其他的檔案。
  * @OnlyCurrentDoc
  */
 const SHEET_NAME = '學生紀錄';
-const HEADERS = ['班級座號', '最後練習時間', '完成次數', '打錯次數', '單字紀錄', '最長連續全對', '房間'];
+const HEADERS = ['班級座號', '最後練習時間', '完成次數', '打錯次數', '單字紀錄', '最長連續全對', '房間', '最近收過的編號'];
 const MAX_BATCH = 50;
 // 登入碼是「班級座號_生日四碼」，例如 30100_0817；改版前只有五碼座號，舊網頁還會送，所以也收。
 const STUDENT_ID = /^\d{5}(_\d{4})?$/;
+const RECORD_ID = /^[0-9a-f]{16}$/;
+const MAX_RECENT_IDS = 200; // 每個學生記住最近幾筆的編號；要比一批的筆數多
 const MAX_CELL = 49000; // Google 試算表一格最多 50000 字
 const WORD = /^[A-Za-z][A-Za-z0-9 '().\/-]{0,39}$/;
 const ROOM_CELLS = 8;   // 房間地板每邊幾格，要和 room.js 一樣
@@ -95,7 +98,9 @@ function readRecord(record, now) {
   if (![r.secondsAgo, r.seconds, r.errors].every(n => Number.isInteger(n) && n >= 0)) return null;
   const streak = r.streak === undefined ? 0 : r.streak; // 還開著舊版網頁的學生不會送這一項
   if (!Number.isInteger(streak) || streak < 0) return null;
+  if (r.id !== undefined && !RECORD_ID.test(r.id)) return null; // 舊版網頁也不會送編號，照收但認不出重送
   return {
+    id: r.id,
     studentId,
     word,
     finishedAt: new Date(now - Math.min(r.secondsAgo, 86400) * 1000),
@@ -105,7 +110,7 @@ function readRecord(record, now) {
   };
 }
 
-// 全班同時送也要排隊寫，才不會互相蓋掉。回傳實際存進去的筆數。
+// 全班同時送也要排隊寫，才不會互相蓋掉。回傳存好的筆數，以前就收過的也算存好。
 function saveRecords(records) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -133,7 +138,8 @@ function saveRecords(records) {
   }
 }
 
-// 把新的作答加進這個學生原本的紀錄。原本的 JSON 壞掉或會超過一格上限時不寫，保留原樣。
+// 把新的作答加進這個學生原本的紀錄，收過的編號不再加。編號和次數寫在同一列、一次寫入，才不會只存到一半。
+// 原本的 JSON 壞掉或會超過一格上限時不寫，保留原樣。
 function mergeRow(studentId, oldRow, records) {
   let words = {};
   if (oldRow && oldRow[4]) {
@@ -143,8 +149,11 @@ function mergeRow(studentId, oldRow, records) {
       return null;
     }
   }
+  const recentIds = readRecentIds(oldRow);
   let last = oldRow && oldRow[1] instanceof Date ? oldRow[1] : records[0].finishedAt;
   for (const r of records) {
+    if (r.id && recentIds.includes(r.id)) continue;
+    if (r.id) recentIds.push(r.id);
     if (!Object.prototype.hasOwnProperty.call(words, r.word)) words[r.word] = { 次數: 0, 打錯: 0, 秒數: 0 };
     words[r.word].次數 += 1;
     words[r.word].打錯 += r.errors;
@@ -155,7 +164,18 @@ function mergeRow(studentId, oldRow, records) {
   if (json.length > MAX_CELL) return null;
   const total = key => Object.values(words).reduce((sum, word) => sum + word[key], 0);
   const bestStreak = Math.max(Number(oldRow && oldRow[5]) || 0, ...records.map(r => r.streak));
-  return [studentId, last, total('次數'), total('打錯'), json, bestStreak, (oldRow && oldRow[6]) || ''];
+  return [studentId, last, total('次數'), total('打錯'), json, bestStreak, (oldRow && oldRow[6]) || '',
+    JSON.stringify(recentIds.slice(-MAX_RECENT_IDS))];
+}
+
+// 還沒有編號，或那一格被改壞了，就當作沒收過，不影響存成績。
+function readRecentIds(oldRow) {
+  try {
+    const ids = JSON.parse(oldRow[7]);
+    return Array.isArray(ids) ? ids : [];
+  } catch (error) {
+    return [];
+  }
 }
 
 function getSheet() {
@@ -180,7 +200,7 @@ function reply(data) {
   return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
 }
 
-// 用瀏覽器打開部署網址時會看到這行字。改版後看到「第 5 版」才代表更新成功。
+// 用瀏覽器打開部署網址時會看到這行字。改版後看到「第 6 版」才代表更新成功。
 function doGet() {
-  return ContentService.createTextOutput('打字音樂遊戲的紀錄服務正常（第 5 版：可以存房間）');
+  return ContentService.createTextOutput('打字音樂遊戲的紀錄服務正常（第 6 版：重送的紀錄不會重複計算）');
 }

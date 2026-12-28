@@ -7,8 +7,11 @@ const MAX_BATCH = 50;
 let pending = [];
 let sending = false;
 
+// 每筆紀錄一個編號，重送時不變；試算表靠它認出已經收過的紀錄，不會重複計算。
+const newRecordId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), n => n.toString(16).padStart(2, '0')).join('');
+
 function addRecord(record) {
-  if (RECORD_URL) pending.push({ ...record, finishedAt: Date.now() });
+  if (RECORD_URL) pending.push({ ...record, id: newRecordId(), finishedAt: Date.now() });
 }
 
 // 送「幾秒前完成」而不是時刻，由試算表那端換算，避免學生電腦時間不準。
