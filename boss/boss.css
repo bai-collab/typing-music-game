@@ -1,0 +1,76 @@
+/* 打大魔王的樣式。只有教師電腦的服務會載入，公開網頁不受影響。 */
+#boss-note[hidden], #boss-top[hidden], .boss-card[hidden], #boss-alert[hidden], #boss-net[hidden], #boss-trial[hidden] { display:none; }
+
+/* 收掉頁首，對戰要看的東西不用捲動 */
+body.boss-on .page-header, body.boss-on .vocabulary-kicker { display:none; }
+body.boss-on .shell { padding-top:14px; }
+body.boss-on .vocabulary-panel { padding:14px 26px; }
+body.boss-on:not(.boss-playing) #battle, body.boss-on:not(.boss-playing) #word-status, body.boss-on:not(.boss-playing) #weight-toggle,
+body.boss-on:not(.boss-playing) #weight-panel { display:none; }
+body.boss-playing #weight-toggle, body.boss-playing #weight-panel, body.boss-playing .vocabulary-heading { display:none; }
+#grade-select:disabled, #album-open[inert], #room-open[inert] { opacity:.45; cursor:default; }
+
+body.boss-playing #toast { display:none; } /* 試玩不存成績，對戰中也不跳徽章 */
+#boss-broken { color:#ffd84d; font-weight:700; }
+#boss-broken[hidden] { display:none; }
+#boss-note button { margin-left:12px; padding:6px 18px; font-size:17px; font-weight:700; }
+#boss-note { margin-top:12px; padding:10px 18px; border-radius:12px; background:#ffd84d; color:#1b1b1b; font-size:20px; font-weight:700; }
+.boss-card.lost { border-left-color:#ff8a80; }
+.boss-card.lost .boss-title { color:#ff8a80; }
+
+/* 加入、等待開始、結束畫面 */
+.boss-card { margin-top:14px; padding:22px 24px; border-radius:12px; background:#12272b; border-left:3px solid #c9f36b; font-size:17px; }
+.boss-card p { margin-top:8px; }
+.boss-card .boss-title { margin-top:0; font-size:28px; font-weight:800; color:#c9f36b; }
+.boss-how { margin:12px 0 0; padding-left:24px; line-height:1.8; font-size:18px; }
+.boss-how .red { color:#ff8a80; }
+.boss-how .yellow { color:#ffd84d; }
+.boss-buttons { display:flex; flex-wrap:wrap; gap:12px; margin-top:18px; }
+.boss-buttons button { padding:10px 26px; font-weight:700; }
+.boss-buttons .boss-main { background:#c9f36b; border-color:#e4ff9f; color:#152a24; font-size:20px; }
+.boss-buttons button:disabled { opacity:.45; cursor:default; }
+.boss-settings { display:flex; flex-wrap:wrap; align-items:center; gap:10px 22px; margin-top:16px; }
+.boss-settings select { background:#294246; color:#ecf8e8; border:1px solid #516669; border-radius:8px; padding:6px 10px; }
+
+/* 全班共用的魔王血條和剩餘時間 */
+#boss-top { display:flex; align-items:center; gap:12px; margin-top:12px; font-size:18px; white-space:nowrap; }
+.boss-track { flex:1; height:22px; border:3px solid #0b191d; border-radius:11px; background:#0b191d; overflow:hidden; }
+#boss-bar { height:100%; border-radius:8px; background:#ff5a4f; transition:width .3s; }
+#boss-time { min-width:88px; text-align:right; font-weight:800; }
+
+/* 對戰區 */
+body.boss-playing #battle { margin-top:10px; min-height:322px; border:3px solid transparent; border-left-color:#c9f36b; padding-bottom:30px; }
+body.boss-playing #battle > .fighter:nth-of-type(3), body:not(.boss-playing) .boss-fighter, body:not(.boss-playing) #boss-speed { display:none; }
+.boss-fighter { width:260px; height:286px; justify-self:end; align-items:center; }
+#boss-sprite { width:256px; height:256px; cursor:pointer; }
+#boss-mood { height:24px; font-weight:800; color:#ffd23f; white-space:nowrap; }
+#boss-speed { position:absolute; left:20px; bottom:6px; margin:0; color:#94aba9; font-size:13px; }
+body.boss-playing #battle.boss-stunned #boss-sprite { filter:grayscale(1) brightness(1.5); transform:rotate(12deg); }
+
+/* 單字旁邊的提示。固定高度，出現和消失時單字不會跳動 */
+#boss-alert { min-height:104px; margin-bottom:10px; padding:8px 14px; border-radius:12px; text-shadow:none; }
+#boss-alert.quiet { visibility:hidden; }
+#boss-alert p { margin:0; }
+#boss-alert-main { font-size:28px; font-weight:800; line-height:1.3; }
+#boss-alert-sub { min-height:28px; font-size:19px; font-weight:700; }
+#boss-alert.danger, #boss-alert.bad { background:#c62f26; color:#fff; }
+#boss-alert.call { background:#ffd84d; color:#1b1b1b; }
+#boss-alert.good { background:#c9f36b; color:#152a24; }
+#boss-alert.info { background:#294246; color:#eaf5f2; }
+body.boss-playing #battle.boss-call { border-color:#ffd84d; }
+body.boss-playing #battle.boss-aimed { border-color:#ff5a4f; border-width:6px; background:#4a161b; }
+body.boss-playing #battle.boss-aimed .battle-word { text-shadow:none; }
+body.boss-playing #battle.boss-aimed .word-letter, body.boss-playing #battle.boss-aimed .word-meaning { color:#f3dede; }
+body.boss-playing #battle.boss-aimed .word-letter.correct { color:#c9f36b; }
+
+#boss-trial { display:flex; align-items:center; gap:10px; margin:6px 0 0; color:#94aba9; font-size:13px; }
+#boss-aimme { padding:5px 14px; border-style:dashed; }
+#boss-aimme:disabled { opacity:.5; cursor:default; }
+#boss-net { position:fixed; top:12px; left:50%; transform:translateX(-50%); z-index:5; padding:10px 26px; border-radius:999px; background:#ffd84d; color:#1b1b1b; font-size:20px; font-weight:800; white-space:nowrap; }
+
+@media(max-width:700px) {
+  .boss-fighter { grid-column:1 / -1; width:200px; height:230px; justify-self:center; }
+  #boss-sprite { width:200px; height:200px; }
+  #boss-top { flex-wrap:wrap; }
+}
+@media(prefers-reduced-motion:reduce) { #boss-bar { transition:none; } }

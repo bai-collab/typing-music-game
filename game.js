@@ -22,7 +22,7 @@ const resume = openedAt => { wordStartedAt += Date.now() - Math.max(openedAt, wo
 const album = createAlbum(resume);
 const roomPanel = createRoomPanel(album.progress, resume, room => queueRoom(studentId, room));
 const showRoomStatus = roomPanel.showStatus;
-const battle = createBattle({ onRestart: () => nextWord(), playTone: frequency => playNote(frequency) });
+const soloBattle = createBattle({ onRestart: () => nextWord(), playTone: frequency => playNote(frequency) });
 
 const NEXT_WORD_DELAY = 650;
 let gameStarted = false;
@@ -32,6 +32,49 @@ let typedCount = 0;
 let wordStartedAt;
 let wrongKeys = 0;
 let streak = 0; // 連續幾個字完全沒打錯
+
+// ---------- 打大魔王的接點 ----------
+// 只有教師電腦的服務會載入 boss/client.js；公開網頁沒有它，boss 是 null，下面的接點全部不起作用。
+const boss = window.createBoss?.({ restart: restartWords, holdWord, releaseWord, lockControls, playTone: frequency => playNote(frequency) }) ?? null;
+const battle = () => boss?.arena() ?? soloBattle; // 接點二：大魔王進行中換掉單人對戰，離開時換回來
+let parked = null; // 接點三：暫時換成防禦單字時，打到一半的字收在這裡
+
+function restartWords() {
+  clearTimeout(nextWordTimer);
+  parked = null;
+  nextWord();
+}
+
+// 接點三：換成臨時單字。
+function holdWord({ grade, word }) {
+  if (!parked) {
+    clearTimeout(nextWordTimer);
+    parked = { activeWord, typedCount, wrongKeys, wordStartedAt, heldAt: Date.now(),
+      letters: [...currentWord.childNodes], meaning: byId('current-meaning').textContent };
+  }
+  showWord(vocabulary.find(item => item.grade === grade && item.word === word));
+}
+
+// 接點三：完整換回原本的字，已打對的字母、錯誤次數和已用時間都照舊。
+function releaseWord() {
+  if (!parked) return;
+  clearTimeout(nextWordTimer);
+  const { letters, meaning, heldAt, ...saved } = parked;
+  parked = null;
+  ({ activeWord, typedCount, wrongKeys, wordStartedAt } = saved);
+  if (typedCount === activeWord.target.length) return nextWord(); // 被打斷前剛好打完
+  wordStartedAt += Date.now() - heldAt;
+  currentWord.replaceChildren(...letters);
+  byId('current-meaning').textContent = meaning;
+  wordStatus.textContent = '回到剛才的字，繼續打';
+}
+
+// 接點四：對戰中鎖住年級，關閉並停用圖鑑和房間視窗。
+function lockControls(on) {
+  gradeSelect.disabled = on;
+  for (const id of ['album-open', 'room-open']) byId(id).inert = on;
+  if (on) for (const id of ['album', 'room-dialog']) if (byId(id).open) byId(id).close();
+}
 
 // 打錯一次加 2，出現一次減 1；數字越大越先出現。
 const weightOf = item => item.errorCount * 2 - item.occurrenceCount;
@@ -59,10 +102,8 @@ function renderWeights() {
   byId('weight-body').replaceChildren(...rows);
 }
 
-function nextWord() {
-  const matching = matchingWords();
-  activeWord = pickWord(matching);
-  activeWord.occurrenceCount += 1;
+function showWord(item) {
+  activeWord = item;
   typedCount = 0;
   wrongKeys = 0;
   wordStartedAt = Date.now();
@@ -73,8 +114,15 @@ function nextWord() {
     return span;
   }));
   byId('current-meaning').textContent = activeWord.meaning;
-  battle.meet(activeWord);
-  wordStatus.textContent = `用鍵盤打出上面的英文單字（這個範圍共有 ${matching.length} 個字）`;
+}
+
+function nextWord() {
+  const matching = matchingWords();
+  const item = pickWord(matching);
+  item.occurrenceCount += 1;
+  showWord(item);
+  battle().meet(activeWord);
+  wordStatus.textContent = boss?.wordText() ?? `用鍵盤打出上面的英文單字（這個範圍共有 ${matching.length} 個字）`;
   renderWeights();
 }
 
@@ -82,20 +130,21 @@ let nextWordTimer;
 
 function typeLetter(key) {
   // 單字已打完、正在等下一題時，多按的鍵不算錯。
-  if (typedCount === activeWord.target.length || battle.isOver()) return;
+  if (typedCount === activeWord.target.length || battle().isOver()) return;
   if (key.toLowerCase() !== activeWord.target[typedCount].toLowerCase()) {
+    if (boss?.forgive()) return; // 接點三：剛切換單字時按錯不算
     activeWord.errorCount += 1;
     wrongKeys += 1;
-    const attacked = battle.miss(activeWord);
-    if (battle.isOver()) wordStatus.textContent = '血量用完了…';
-    else if (attacked) wordStatus.textContent = `對手氣炸了，攻擊你！剩下 ${battle.hp()} 格血`;
-    else wordStatus.textContent = '字母不符，對手更生氣了！請依序輸入上方單字';
+    const attacked = battle().miss(activeWord);
+    if (battle().isOver()) wordStatus.textContent = '血量用完了…';
+    else if (attacked) wordStatus.textContent = `對手氣炸了，攻擊你！剩下 ${battle().hp()} 格血`;
+    else wordStatus.textContent = boss?.missText(activeWord.target[typedCount]) ?? '字母不符，對手更生氣了！請依序輸入上方單字'; // 接點五
     renderWeights();
     return;
   }
   currentWord.children[typedCount].classList.add('correct');
   typedCount += 1;
-  const effectName = battle.hit();
+  const effectName = battle().hit();
   if (typedCount < activeWord.target.length) {
     wordStatus.textContent = `已完成 ${typedCount} / ${activeWord.target.length} 個字母`;
     return;
@@ -109,9 +158,11 @@ function typeLetter(key) {
     errors: wrongKeys,
     streak,
   });
-  const healed = !wrongKeys && battle.clean(streak);
+  const healed = !wrongKeys && battle().clean(streak);
   const isNew = album.collect(activeWord.word, streak);
-  wordStatus.textContent = `${effectName}擊倒對手！${isNew ? '收進圖鑑。' : ''}${healed ? `連續 ${streak} 個字沒打錯，補 1 格血！` : ''}準備下一個單字…`;
+  wordStatus.textContent = boss?.doneText()
+    ?? `${effectName}擊倒對手！${isNew ? '收進圖鑑。' : ''}${healed ? `連續 ${streak} 個字沒打錯，補 1 格血！` : ''}準備下一個單字…`;
+  if (parked) return boss.tempDone();
   nextWordTimer = setTimeout(nextWord, NEXT_WORD_DELAY);
 }
 
@@ -163,9 +214,10 @@ byId('start-game').addEventListener('click', async () => {
   studentIdInput.readOnly = true;
   gradeSelect.value = gradeOf(studentId);
   showLoginHelp('登入好了，看下面的英文單字，用鍵盤照著打', false);
-  nextWord();
+  if (!boss?.login(studentId.slice(0, 5))) nextWord(); // 接點一
   const saved = await album.load(studentId);
   roomPanel.load(saved);
+  boss?.progressLoaded(album.progress); // 接點六
   if (RECORD_URL && saved && !saved.words.length) {
     showLoginHelp('第一次玩嗎？直接開始打字就可以。以前玩過的話，座號或生日可能打錯了，請重新整理網頁再輸入一次', true);
   }
@@ -181,7 +233,7 @@ gradeSelect.append(...Object.keys(WORD_LISTS).map(grade => new Option(grade, gra
 gradeSelect.addEventListener('change', () => {
   clearTimeout(nextWordTimer);
   gradeSelect.blur(); // 選完年級把焦點還給遊戲，才能直接打字
-  nextWord();
+  if (!boss?.gradeChanged(gradeSelect.value)) nextWord(); // 接點一：等待開始時不出題
 });
 
 weightToggle.addEventListener('click', () => {
@@ -247,6 +299,7 @@ function release(code) {
 
 window.addEventListener('keydown', event => {
   if (!gameStarted || event.target === gradeSelect || document.querySelector('dialog[open]')) return;
+  if (boss?.key(event)) return; // 接點六
   if (event.key.length === 1 && !event.repeat) typeLetter(event.key); // 按著不放不算一直打
   if (!buttons.has(event.code)) return;
   event.preventDefault();

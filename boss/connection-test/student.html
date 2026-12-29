@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>教室連線測試</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; background: #f4f6f8; color: #1c2733; }
+  main { max-width: 960px; margin: 0 auto; padding: 18px 20px 24px; }
+  h1 { font-size: 22px; margin: 0 0 12px; font-weight: 600; }
+  #box { border-radius: 16px; padding: 18px 24px 22px; text-align: center; color: #fff; background: #4a5a6a; }
+  #box.good { background: #14713c; } #box.bad { background: #b3261e; }
+  #head { font-size: 72px; font-weight: 700; line-height: 1.2; }
+  #sub { font-size: 28px; line-height: 1.5; }
+  #tip { font-size: 21px; line-height: 1.5; margin: 14px 0; }
+  #warn { font-size: 21px; line-height: 1.5; background: #fff0c2; border-radius: 10px; padding: 8px 14px; margin: 0 0 14px; }
+  .port { background: #fff; border-radius: 12px; padding: 12px 18px; margin-bottom: 12px; }
+  .port h2 { font-size: 19px; margin: 0 0 6px; }
+  .row { font-size: 19px; line-height: 1.5; padding: 5px 0; border-top: 1px solid #e3e8ed; }
+  .row b { margin: 0 10px; } .pass { color: #14713c; } .fail { color: #b3261e; }
+  .num { display: block; font-size: 17px; color: #46545f; }
+</style>
+</head>
+<body>
+<main>
+  <h1>教室連線測試 <span id="who"></span></h1>
+  <div id="box"><div id="head">測試中</div><div id="sub">正在連教師電腦…</div></div>
+  <p id="tip">請讓這個網頁一直留在最前面，不要縮小、不要切到別的分頁。</p>
+  <p id="warn" hidden></p>
+  <div id="ports"></div>
+  <noscript>這個瀏覽器不能執行測試，請換 Chrome 或 Edge 再開一次。</noscript>
+</main>
+<script type="application/json" id="config">__CONFIG__</script>
+<script type="module" src="/student.js"></script>
+</body>
+</html>
