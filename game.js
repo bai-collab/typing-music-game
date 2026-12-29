@@ -6,7 +6,7 @@ const vocabulary = Object.entries(WORD_LISTS).flatMap(([grade, text]) =>
     const [word, meaning] = line.trim().split('|');
     // 括號是補充說明，只顯示、不用打：「dad (father)」打完 dad 就過關。
     const target = word.split('(')[0].trim();
-    return { grade, word, target, meaning, occurrenceCount: 0, errorCount: 0 };
+    return { grade, word, target, meaning, occurrenceCount: 0, errorCount: 0, reviewsLeft: 0, reviewAt: 0 };
   }));
 
 const currentWord = byId('current-word');
@@ -76,8 +76,21 @@ function lockControls(on) {
   if (on) for (const id of ['album', 'room-dialog']) if (byId(id).open) byId(id).close();
 }
 
-// 打錯一次加 2，出現一次減 1；數字越大越先出現。
-const weightOf = item => item.errorCount * 2 - item.occurrenceCount;
+// 選字規則：練過越少次的字越先出現；打錯的字隔 3 到 5 個字再複習，最多複習 2 次就回到平常的順序。
+// 複習時又打錯也不會再加，所以不會一直卡在同一個字。
+const MAX_REVIEWS = 2;
+let turn = 0;           // 出到第幾個字
+let isReview = false;   // 現在這個字是不是複習
+let previousWord = null; // 同一個字不會連續出現
+const nextReviewAt = () => turn + 4 + Math.floor(Math.random() * 3); // 中間隔 3、4 或 5 個別的字
+
+// 同一個字打一次，不管按錯幾個鍵都只算錯一次。
+function markMistake(item) {
+  item.errorCount += 1;
+  if (isReview) return;
+  item.reviewsLeft = MAX_REVIEWS;
+  item.reviewAt = nextReviewAt();
+}
 
 function matchingWords() {
   const grade = gradeSelect.value;
@@ -85,16 +98,28 @@ function matchingWords() {
 }
 
 function pickWord(items) {
-  const highest = Math.max(...items.map(weightOf));
-  const candidates = items.filter(item => weightOf(item) === highest);
+  const others = items.filter(item => item !== previousWord);
+  const due = others.filter(item => item.reviewsLeft && item.reviewAt <= turn).sort((a, b) => a.reviewAt - b.reviewAt);
+  if (due.length) return due[0];
+  const waiting = others.filter(item => !item.reviewsLeft);
+  const pool = waiting.length ? waiting : others.length ? others : items;
+  const fewest = Math.min(...pool.map(item => item.occurrenceCount));
+  const candidates = pool.filter(item => item.occurrenceCount === fewest);
   return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+function orderText(item) {
+  if (!item.reviewsLeft) return `練過 ${item.occurrenceCount} 次，越少越先`;
+  const wait = item.reviewAt - turn - 1;
+  return wait > 0 ? `再打 ${wait} 個字後複習` : '快要複習';
 }
 
 function renderWeights() {
   if (weightPanel.classList.contains('hidden')) return;
-  const rows = matchingWords().sort((a, b) => weightOf(b) - weightOf(a)).map(item => {
+  const rows = matchingWords().sort((a, b) => Boolean(b.reviewsLeft) - Boolean(a.reviewsLeft)
+    || a.reviewAt * Boolean(a.reviewsLeft) - b.reviewAt * Boolean(b.reviewsLeft) || a.occurrenceCount - b.occurrenceCount).map(item => {
     const row = document.createElement('tr');
-    for (const value of [item.word, item.grade, item.errorCount, weightOf(item)]) {
+    for (const value of [item.word, item.grade, item.errorCount, orderText(item)]) {
       row.insertCell().textContent = value;
     }
     return row;
@@ -118,8 +143,15 @@ function showWord(item) {
 
 function nextWord() {
   const matching = matchingWords();
+  turn += 1;
   const item = pickWord(matching);
+  previousWord = item;
   item.occurrenceCount += 1;
+  isReview = item.reviewsLeft > 0;
+  if (isReview) {
+    item.reviewsLeft -= 1;
+    item.reviewAt = nextReviewAt();
+  }
   showWord(item);
   battle().meet(activeWord);
   wordStatus.textContent = boss?.wordText() ?? `用鍵盤打出上面的英文單字（這個範圍共有 ${matching.length} 個字）`;
@@ -133,7 +165,7 @@ function typeLetter(key) {
   if (typedCount === activeWord.target.length || battle().isOver()) return;
   if (key.toLowerCase() !== activeWord.target[typedCount].toLowerCase()) {
     if (boss?.forgive()) return; // 接點三：剛切換單字時按錯不算
-    activeWord.errorCount += 1;
+    if (!wrongKeys && !parked) markMistake(activeWord); // 打大魔王時臨時換上的字不排複習
     wrongKeys += 1;
     const attacked = battle().miss(activeWord);
     if (battle().isOver()) wordStatus.textContent = '血量用完了…';
