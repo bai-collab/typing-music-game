@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createBossServer, blankRecordUrl, addBoss } from '../server.mjs';
-import { RULES } from '../rules.mjs';
+import { RULES, STYLES, TENSIONS } from '../rules.mjs';
 import { chooseAddress, readRemembered } from '../address.mjs';
 import net from 'node:net';
 import os from 'node:os';
@@ -653,4 +653,111 @@ test('三段版存的血量代號換成倍率最接近的新選項', async () =>
       }
     }
   } finally { fs.rmSync(folder, { recursive: true, force: true }); }
+});
+
+test('自動試打：只有自動試打版有 /auto；座號不重複、重問拿同一個；不存成績', async () => {
+  for (const mode of ['class', 'trial']) {
+    const plain = await createBossServer({ port: 0, mode });
+    try {
+      for (const path of ['/auto', '/boss/auto.js', '/api/auto']) assert.equal((await rawGet(plain.port, path)).status, 404, `${mode} ${path}`);
+      assert.equal((await post(plain.url, 'api/auto', { token: 'abcdefgh' })).status, 404);
+    } finally { await plain.close(); }
+  }
+  await assert.rejects(createBossServer({ port: 0, mode: 'class', auto: true, save: true }), /不能存成績/);
+  await assert.rejects(createBossServer({ port: 0, mode: 'class', auto: true, levelsFile: 'x.json' }), /班級紀錄/);
+  let clock = 0;
+  const boss = await createBossServer({ port: 0, mode: 'class', auto: true, now: () => clock });
+  const { url, port } = boss;
+  const seat = async token => JSON.parse((await post(url, 'api/auto', { token })).text);
+  try {
+    assert.ok((await rawGet(port, '/auto')).body.includes('<script src="boss/auto.js"></script>'));
+    assert.ok(!(await rawGet(port, '/')).body.includes('boss/auto.js'), '一般網址可以自己打');
+    assert.match((await rawGet(port, '/record.js')).body, /const RECORD_URL = '';/);
+    assert.equal((await post(url, 'api/auto', { token: 'A B' })).status, 400);
+    // 坐滿的電腦同時來要，每台都不一樣；重問還是同一個；再多一台就沒有位子。
+    const tokens = Array.from({ length: RULES.MAX_PLAYERS }, (_, i) => `computer${i}`);
+    const got = await Promise.all(tokens.map(seat));
+    assert.equal(new Set(got.map(reply => reply.seat)).size, RULES.MAX_PLAYERS);
+    assert.ok(got.every(reply => /^301[0-9]{2}$/.test(reply.seat)));
+    assert.deepEqual(await Promise.all(tokens.map(seat)), got);
+    assert.equal((await seat('latecomer')).ok, false);
+    // 進場的人座號一直是他的；拿了座號沒進場的，過一陣子讓給別台。
+    const first = tokens[got.findIndex(reply => reply.seat === '30101')];
+    const { conn } = JSON.parse((await post(url, 'api/join', { seat: '30101', token: first, grade: '三年級' })).text);
+    const stream = await listen(url, conn);
+    await until(() => stream.state);
+    clock += 16000;
+    await post(url, 'api/poll', { conn, delay: 1, state: true });
+    assert.equal((await seat(first)).seat, '30101');
+    assert.equal((await seat('latecomer')).seat, '30102');
+    // 走開太久、座號已經發給別台：原本那台回來要拿到別的座號。
+    stream.close();
+    await sleep(200); // 等服務發現連線關了，時鐘再往前走
+    clock += 6000;
+    await until(() => !boss.game.players.get('30101').online, 8000);
+    clock += 11000;
+    const taker = (await seat('takeover')).seat;
+    assert.equal(taker, '30101');
+    assert.notEqual((await seat(first)).seat, '30101');
+    // 座號被用正常網址的人坐走，換到別號以後就一直是新的那個，舊的不會再拿回來。
+    clock += 16000;
+    const before = (await seat('switcher')).seat;
+    await post(url, 'api/join', { seat: before, token: 'realperson', grade: '三年級' });
+    const after = (await seat('switcher')).seat;
+    assert.notEqual(after, before);
+    boss.game.players.delete(before);
+    assert.equal((await seat('switcher')).seat, after);
+    assert.equal((await seat('nextone01')).seat, before, '舊座號馬上可以給別台');
+    // 自動試打選的等級不記下來。
+    const teacher = async (name, body) => JSON.parse((await post(url, `api/teacher/${name}`, body)).text);
+    const setting = { bots: 0, speed: 'normal', level: 5, scale: 'normal', style: Object.keys(STYLES)[0], tension: Object.keys(TENSIONS)[0] };
+    await post(url, 'api/join', { seat: '30120', token: 'someone00', grade: '三年級' });
+    boss.game.players.get('30120').online = true;
+    assert.equal((await teacher('start', { round: boss.game.round, ...setting })).ok, true);
+    assert.equal(boss.game.level, 5);
+    await teacher('end', { round: boss.game.round });
+    await teacher('again', { round: boss.game.round });
+    // 別班座號坐滿時也算滿，不再發新的。
+    clock += 16000;
+    for (let i = 0; i < RULES.MAX_PLAYERS; i += 1) {
+      await post(url, 'api/join', { seat: String(50101 + i), token: `other${i}abc`, grade: '五年級' });
+    }
+    assert.equal((await seat('toolate01')).ok, false);
+  } finally { await boss.close(); }
+});
+
+test('自動試打的座號：隨機來要、進場、斷線、換人很多次，都不會兩台拿到同一個，也不會發超過名額', async () => {
+  let clock = 0, number = 7;
+  const random = most => (number = number * 48271 % 2147483647) % most;
+  const boss = await createBossServer({ port: 0, mode: 'class', auto: true, now: () => clock, rules: { MAX_PLAYERS: 6 } });
+  const { url, game } = boss;
+  const call = async (name, body) => JSON.parse((await post(url, `api/${name}`, body)).text);
+  try {
+    // 先放兩個別班的人，座號不在自動發的範圍內。
+    for (const seat of ['50101', '50102']) await call('join', { seat, token: `real${seat}`, grade: '五年級' });
+    const given = new Map(); // 座號 → { token, at }
+    for (let step = 0; step < 400; step += 1) {
+      for (const seat of ['50101', '50102']) Object.assign(game.players.get(seat) ?? {}, { online: true });
+      const token = `computer${random(9)}`;
+      const { ok, seat } = await call('auto', { token });
+      if (ok) {
+        const last = given.get(seat), player = game.players.get(seat);
+        assert.ok(!last || last.token === token || clock - last.at >= 15000, `第 ${step} 步：${seat} 還留給別台`);
+        assert.ok(!player?.online || player.token === token, `第 ${step} 步：${seat} 有人在用`);
+        given.set(seat, { token, at: clock });
+        const busy = new Set([...[...game.players.values()].filter(one => one.online).map(one => one.seat),
+          ...[...given].filter(([, one]) => clock - one.at < 15000).map(([one]) => one)]);
+        assert.ok(busy.size <= 6, `第 ${step} 步：發了 ${busy.size} 個`);
+        assert.equal((await call('auto', { token })).seat, seat, '重問拿同一個');
+        if (random(3)) {
+          assert.equal((await call('join', { seat, token, grade: '三年級' })).ok, true, `第 ${step} 步：拿到座號就要進得去`);
+          game.players.get(seat).online = true;
+        }
+      }
+      const online = [...game.players.values()].filter(one => one.online && one.seat.startsWith('301'));
+      if (online.length && random(2)) Object.assign(online[random(online.length)], { online: false, offlineAt: clock });
+      clock += random(6000);
+    }
+    assert.ok(given.size > 3);
+  } finally { await boss.close(); }
 });

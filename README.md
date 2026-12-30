@@ -47,10 +47,11 @@
 
 老師的電腦第一次用要先裝 Node.js：到 <https://nodejs.org/> 下載標著「LTS」的版本，打開下載的安裝檔，一路按「下一步」到完成。沒裝就雙擊啟動檔，黑色視窗會用中文提醒。
 
-兩個啟動檔：
+三個啟動檔：
 
 - `start-boss.cmd`：全班版。學生的電腦連得進來，打的字照平常存到試算表，什麼時候開始由老師畫面控制。
 - `start-boss-trial.cmd`：一台電腦試玩版。只有這台電腦打得開，和會自己打字的假同學一起打，不存成績，學生畫面自己就能按開始。
+- `start-boss-auto.cmd`：自動試打版。老師想先測整間教室的電腦時用：每台學生電腦都打開老師畫面上結尾是 `/auto` 的網址，就會自己拿座號、登入、打字，快慢照三年級實測的速度。不存成績，也不影響班級紀錄。正式上課請用全班版，那裡沒有這個網址，學生不能用來代打。
 
 全班版怎麼用：
 
@@ -146,7 +147,7 @@
 - `album.js`：圖鑑與徽章；要增減徽章改開頭的 `BADGES`
 - `room.js`：畫房間、點選和擺放；`room-panel.js`：房間視窗，開頭的 `WORDS_PER_ITEM` 是打完幾個字可以多擺一個；`room.css`：房間的樣式
 - `record.js`：送出作答紀錄和房間、讀回以前的進度
-- `start-boss.cmd`（全班版）、`start-boss-trial.cmd`（試玩版）和 `boss`：打大魔王；`boss/tests` 是自動測試
+- `start-boss.cmd`（全班版）、`start-boss-auto.cmd`（自動試打版）、`start-boss-trial.cmd`（試玩版）和 `boss`：打大魔王；`boss/tests` 是自動測試
 - `google-sheet/Code.gs`：貼到 Google 試算表的程式
 
 ## 單字圖鑑與徽章

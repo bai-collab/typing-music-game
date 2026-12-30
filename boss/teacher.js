@@ -81,7 +81,7 @@
 
   // 帶出這一班上次選的；沒有紀錄、混班時用預設。
   function fill(saved) {
-    const want = saved ?? { ...state.defaults, level: state.mode === 'class' ? state.unlocked : 1 };
+    const want = saved ?? { ...state.defaults, level: state.mode === 'class' && !state.auto ? state.unlocked : 1 };
     for (const id of ['scale', 'style', 'tension']) find(id).value = want[id];
     find('level').value = Math.min(want.level, state.unlocked);
     touched = false;
@@ -125,7 +125,8 @@
       }));
       find('urls').classList.toggle('two', state.urls.length > 1);
     }
-    say('url-note', [state.urls[0]?.includes('127.0.0.1') && '目前只有這台電腦打得開。',
+    say('join-title', state.auto ? '每台電腦都打開這個網址，會自己登入和打字' : '學生打開這個網址');
+    say('url-note', [state.auto && '想自己打的那一台，網址去掉最後的 auto。', state.urls[0]?.includes('127.0.0.1') && '目前只有這台電腦打得開。',
       state.busyPorts.length && `連接埠 ${state.busyPorts.join('、')} 被別的程式用著，這次少一個網址。`].filter(Boolean).join(''));
     const humans = players.filter(player => !player.bot);
     const others = humans.filter(player => player.online && odd(player)).length;
@@ -283,7 +284,7 @@
       wasPhase = phase;
     }
     for (const id of ['end', 'again']) find(id).disabled = Boolean(sending);
-    say('heading-info', `${state.mode === 'class' ? '全班版' : '試玩版（不存成績）'}${state.classCode ? `　${state.classCode} 班` : ''}`);
+    say('heading-info', `${state.auto ? '自動試打版（不存成績）' : state.mode === 'class' ? '全班版' : '試玩版（不存成績）'}${state.classCode ? `　${state.classCode} 班` : ''}`);
     find('save-note').hidden = phase !== 'lobby' || !state.save;
     if (phase === 'lobby') lobby();
     else if (phase === 'playing') playing();

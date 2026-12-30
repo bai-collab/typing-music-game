@@ -2,6 +2,7 @@
 // 它提供遊戲網頁和老師畫面、計算魔王；瀏覽器用 POST 送資料，服務用一直開著的單向連線（SSE）送回狀態；
 // 那條連線不通時，學生畫面改成每秒問一次（/api/poll），收到的訊息格式一樣。
 // 兩種模式：--class 全班版（綁老師選的網路位址，學生電腦連得到；打的字照平常存進試算表，只有老師畫面能開始和結束）；
+// --class 再加 --auto 是自動試打版：學生電腦打開 /auto 就自己登入和打字；不存成績，也不讀寫班級紀錄。
 // 不加參數是一台電腦試玩版（只綁 127.0.0.1，不存成績，學生畫面有試玩設定）。
 // 只給自動測試用的環境變數：BOSS_NO_SAVE=1（全班版也清空試算表網址，而且沒指定 BOSS_IP 時只綁 127.0.0.1）、
 // BOSS_IP（直接指定網路位址，不詢問）、BOSS_PORT（換成別的連接埠，只開這一個）、BOSS_NO_OPEN=1（不開瀏覽器）、
@@ -48,11 +49,14 @@ const FILES = [
   'boss/raid.js', 'boss/client.js', 'boss/boss.css', 'boss/teacher.html', 'boss/teacher.js', 'boss/teacher.css',
 ];
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const AUTO_FILE = 'boss/auto.js'; // 只有自動試打版才有
+const AUTO_CLASS = '301', AUTO_HOLD_MS = 15000; // 自動試打的座號從 30101 開始；發出的座號替那台電腦留幾毫秒
 const TEACHER_PAGE = '/boss/teacher.html'; // 只從 /teacher 給
 
 // 每個 POST 只收剛好這些欄位，型別也要對。老師的動作全部在 /api/teacher/ 底下。
 const API = {
   '/api/join': { seat: 'string', token: 'string', grade: 'string' },
+  '/api/auto': { token: 'string' }, // 自動試打版的學生畫面來要一個座號
   '/api/grade': { conn: 'string', grade: 'string' },
   '/api/leave': { conn: 'string' },
   '/api/poll': { conn: 'string', delay: 'number', state: 'boolean' }, // delay：上一次來回幾毫秒，-1 是還沒量到；state：要不要順便拿狀態
@@ -91,8 +95,8 @@ export function addBoss(html, mode = 'trial') {
     .replace(gameTag, () => `<script src="boss/raid.js"></script>\n  <script src="boss/client.js"></script>\n  ${gameTag}`);
 }
 
-function loadFiles(folder, mode, save) {
-  return new Map(FILES.map(name => {
+function loadFiles(folder, mode, save, auto) {
+  return new Map((auto ? [...FILES, AUTO_FILE] : FILES).map(name => {
     let text = fs.readFileSync(path.join(folder, name), 'utf8');
     if (name === 'record.js' && !save) text = blankRecordUrl(text);
     if (name === 'index.html') text = addBoss(text, mode);
@@ -215,10 +219,15 @@ const fromThisComputer = req => Boolean(req.socket.remoteAddress) && req.socket.
 
 // ---------- 服務 ----------
 export async function createBossServer({
-  address = LOCAL, port = PORT, ports = [port], folder = GAME_FOLDER, mode = 'trial', save = false, levelsFile = '', matchSeconds, rules: overrides = {},
+  address = LOCAL, port = PORT, ports = [port], folder = GAME_FOLDER, mode = 'trial', save = false, auto = false, levelsFile = '', matchSeconds, rules: overrides = {},
   random = Math.random, now = () => performance.now(),
 } = {}) {
-  const files = loadFiles(folder, mode, save);
+  if (auto && (save || levelsFile)) throw new Error('自動試打不能存成績，也不能動班級紀錄。');
+  const keepsLevels = mode === 'class' && !auto; // 只有全班版記班級紀錄
+  const files = loadFiles(folder, mode, save, auto);
+  const home = files.get('/index.html');
+  if (auto) once(home.body, '</body>', '首頁的 </body> ');
+  const autoPage = { ...home, body: home.body.replace('</body>', () => `<script src="${AUTO_FILE}"></script>\n</body>`) };
   const keepsScores = !/^const RECORD_URL = '';/m.test(files.get('/record.js').body); // 老師把網址留空就不存
   // 第一場的場次編號每次啟動都不同，舊畫面的累計數就不會算進新的場次。
   const game = rules.createGame(loadWords(folder), { ...overrides, ...(matchSeconds ? { MATCH_SECONDS: matchSeconds } : {}) },
@@ -226,6 +235,8 @@ export async function createBossServer({
   const levels = createLevels(levelsFile, game.rules.MAX_LEVEL);
   const list = table => Object.entries(table).map(([key, { name, note }]) => ({ key, name, note }));
   const settingChoices = { style: list(rules.STYLES), tension: list(rules.TENSIONS) };
+  const unlocked = code => (keepsLevels ? levels.unlocked(code) : game.rules.MAX_LEVEL);
+  const held = new Map(); // 自動試打：座號 → { token, at }，剛發出去、還沒進場的座號
   const bots = createBots(random);
   // 學生的連線編號 → { res：SSE 回應，沒有就是 null；heardAt：上次收到請求；goneAt：沒有 SSE 時，過了這時候算斷線；
   // polling：是不是每秒問一次；delay：來回幾毫秒 }
@@ -248,11 +259,11 @@ export async function createBossServer({
       return link ? { ...player, polling: link.polling, delay: link.delay } : player;
     });
     return {
-      ...view, players, mode, save: keepsScores, urls, busyPorts, unlocked: mode === 'class' ? levels.unlocked(view.classCode) : game.rules.MAX_LEVEL,
+      ...view, players, mode, auto, save: keepsScores, urls: auto ? urls.map(url => `${url}auto`) : urls, busyPorts, unlocked: unlocked(view.classCode),
       levelNote: levels.note(), maxLevel: game.rules.MAX_LEVEL, botsMax: game.rules.BOTS_MAX,
       botsDefault: mode === 'class' ? 0 : game.rules.BOTS_DEFAULT,
       // 全班同一班時帶出那一班上次選的；混班或沒有真人用預設。
-      memory: { code: rules.soleClass(game), saved: mode === 'class' ? levels.saved(rules.soleClass(game)) : null },
+      memory: { code: rules.soleClass(game), saved: keepsLevels ? levels.saved(rules.soleClass(game)) : null },
       choices: settingChoices, defaults: { style: rules.DEFAULT_STYLE, tension: rules.DEFAULT_TENSION, scale: 'normal' },
     };
   };
@@ -261,7 +272,7 @@ export async function createBossServer({
     // 打贏了就記下這一班開到下一級；試玩版不記。
     if (game.phase === 'over' && savedRound !== game.round) {
       savedRound = game.round;
-      if (mode === 'class' && game.result.levelUp) levels.reach(game.classCode, game.result.levelUp);
+      if (keepsLevels && game.result.levelUp) levels.reach(game.classCode, game.result.levelUp);
     }
     sentStamp = game.stamp;
     sentAt = now();
@@ -347,10 +358,10 @@ export async function createBossServer({
   // 老師的動作。連按兩次靠場次編號只算一次。
   function teacherAct(action, body, time) {
     if (action === 'start') {
-      if (mode === 'class' && body.level > levels.unlocked(rules.classCodeOf(game))) return { ok: false, reason: 'level' };
+      if (mode === 'class' && body.level > unlocked(rules.classCodeOf(game))) return { ok: false, reason: 'level' };
       const code = rules.soleClass(game); // 開打後假同學會補進來，先記下是哪一班
       const ok = rules.start(game, body, time);
-      if (ok && mode === 'class') levels.remember(code, body); // 只有真的開打那一次才記；重送的開始不算
+      if (ok && keepsLevels) levels.remember(code, body); // 只有真的開打那一次才記；重送的開始不算
       return { ok };
     }
     if (action === 'pick') return { ok: rules.preset(game, body) };
@@ -361,11 +372,38 @@ export async function createBossServer({
     return { ok: true };
   }
 
+  // 自動試打：發一個沒人用的座號，並替這台保留一下。同一台再來要，拿到同一個。
+  function autoSeat(token, time) {
+    const players = [...game.players.values()], most = game.rules.MAX_PLAYERS;
+    const own = player => !player.bot && player.token === token;
+    const gone = player => !player.bot && !player.online && time - player.offlineAt >= game.rules.TAKEOVER_SECONDS * 1000;
+    const others = new Set([...held].filter(([, hold]) => hold.token !== token && time - hold.at < AUTO_HOLD_MS).map(([seat]) => seat));
+    // 佔名額的座號：在場的人，加上剛發給別台的。離開的人等待時會被收掉，對戰中還佔著（和 rules.join 一樣）。
+    const counted = new Set([...players.filter(player => game.phase === 'playing' || !gone(player)).map(player => player.seat), ...others]);
+    const usable = seat => {
+      const player = game.players.get(seat);
+      return !others.has(seat) && (!player || own(player) || gone(player)) && (counted.has(seat) || counted.size < most);
+    };
+    const seat = [
+      ...players.filter(own).map(player => player.seat),
+      ...[...held].filter(([, hold]) => hold.token === token).map(([before]) => before),
+      ...Array.from({ length: most }, (_, i) => `${AUTO_CLASS}${String(i + 1).padStart(2, '0')}`),
+    ].find(usable);
+    if (!seat) return { ok: false, reason: 'full' };
+    for (const [old, hold] of held) if (hold.token === token) held.delete(old); // 一台只留一個
+    held.set(seat, { token, at: time });
+    return { ok: true, seat };
+  }
+
   // 回傳要回給瀏覽器的內容。
   function act(pathname, body) {
     const time = now();
     if (pathname === '/api/poll') return poll(body, time);
     if (pathname.startsWith('/api/teacher/')) return teacherAct(pathname.slice('/api/teacher/'.length), body, time);
+    if (pathname === '/api/auto') {
+      if (!/^[a-z0-9]{8,40}$/.test(body.token)) throw fail(400, '格式不對');
+      return autoSeat(body.token, time);
+    }
     if (pathname === '/api/join') {
       // 座號只能是五碼；多帶生日會整筆拒收，而且不把收到的內容寫出來。
       if (!/^\d{5}$/.test(body.seat) || !/^[a-z0-9]{8,40}$/.test(body.token)) throw fail(400, '格式不對');
@@ -429,6 +467,7 @@ export async function createBossServer({
     const { pathname } = url;
     // 老師的畫面和動作集中在這裡檢查。
     if ((pathname === '/teacher' || pathname.startsWith('/api/teacher/')) && !fromThisComputer(req)) throw fail(403, '老師畫面只能在教師電腦上打開');
+    if (!auto && (pathname === '/auto' || pathname === '/api/auto')) throw fail(404, '沒有這個頁面');
     if (Object.hasOwn(API, pathname)) {
       if (req.method !== 'POST') throw fail(405, '方法不對');
       const result = act(pathname, await readBody(req, API[pathname]));
@@ -440,6 +479,7 @@ export async function createBossServer({
     if (pathname === '/api/events') return openEvents(req, res, url.searchParams.get('conn') ?? '');
     if (pathname === '/api/teacher/events') return openTeacherEvents(req, res);
     if (pathname === '/favicon.ico') return res.writeHead(204).end();
+    if (pathname === '/auto') return sendFile(res, autoPage);
     if (pathname === '/teacher') return sendFile(res, files.get(TEACHER_PAGE));
     const file = pathname !== TEACHER_PAGE && files.get(pathname === '/' ? '/index.html' : pathname);
     if (!file) throw fail(404, '沒有這個頁面');
@@ -529,6 +569,7 @@ async function classAddress(wanted) {
 async function main() {
   const { BOSS_IP, BOSS_PORT, BOSS_NO_OPEN, BOSS_NO_SAVE, BOSS_MATCH_SECONDS, BOSS_TEST_RULES, BOSS_LEVELS_FILE } = process.env;
   const mode = process.argv.includes('--class') ? 'class' : 'trial';
+  const auto = mode === 'class' && process.argv.includes('--auto');
   const testing = BOSS_NO_SAVE === '1';
   let boss, address = LOCAL;
   if (mode === 'class' && (!testing || BOSS_IP)) {
@@ -545,8 +586,9 @@ async function main() {
       address,
       ports,
       mode,
-      save: mode === 'class' && !testing,
-      levelsFile: BOSS_LEVELS_FILE || (mode === 'class' && !testing ? LEVELS_FILE : ''),
+      auto,
+      save: mode === 'class' && !testing && !auto,
+      levelsFile: auto ? '' : BOSS_LEVELS_FILE || (mode === 'class' && !testing ? LEVELS_FILE : ''),
       matchSeconds: Number(BOSS_MATCH_SECONDS) || undefined,
       rules: testing && BOSS_TEST_RULES ? JSON.parse(BOSS_TEST_RULES) : {},
     });
@@ -562,11 +604,12 @@ async function main() {
   const open = mode === 'class' ? `${boss.url}teacher` : boss.url;
   const [first, second] = boss.urls;
   console.log(mode === 'class'
-    ? [`打大魔王（全班版${testing ? '，測試中不存成績' : ''}）`, '',
+    ? [`打大魔王（${auto ? '自動試打版，不存成績' : `全班版${testing ? '，測試中不存成績' : ''}`}）`, '',
       `老師畫面：${open} （瀏覽器會自己打開，只能在這台電腦上看）`, '',
-      `學生打開：${first}`,
-      ...(second ? [`打不開再試第二個：${second}`] : []),
-      ...(testing ? [] : ['', boss.keepsScores ? SCORES_GO : 'record.js 裡沒有填試算表網址，這次不存成績。']),
+      `${auto ? '每台學生電腦打開（會自己登入、自己打字）' : '學生打開'}：${first}${auto ? 'auto' : ''}`,
+      ...(second ? [`打不開再試第二個：${second}${auto ? 'auto' : ''}`] : []),
+      ...(auto ? ['', `想自己打的那一台，改開：${first}`] : []),
+      ...(testing || auto ? [] : ['', boss.keepsScores ? SCORES_GO : 'record.js 裡沒有填試算表網址，這次不存成績。']),
       ...boss.busyPorts.map(number => `連接埠 ${number} 被別的程式用著，這次少一個網址。`),
       ...(address === LOCAL ? ['（測試中，只有這台電腦連得到）'] : ['', 'Windows 如果跳出防火牆視窗，請按「允許」。']),
       '', '關掉這個視窗就停止。'].join('\n')
