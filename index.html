@@ -14,7 +14,7 @@
   <header class="page-header">
    <p class="eyebrow">SOUND / TYPE / PLAY</p>
    <h1 class="title">讓每一次敲擊，都變成音樂。</h1>
-   <p class="description">看畫面上的英文單字，用鍵盤照著打。打對字母就能攻擊對手，每個鍵聲音都不同。</p>
+   <p class="description">看畫面上的英文單字，<span class="by-key">用鍵盤</span><span class="by-touch">點單字下面的按鍵</span>照著打。打對字母就能攻擊對手，每個鍵聲音都不同。</p>
    <div class="login">
     <label for="student-id">班級座號＋生日</label> <input id="student-id" type="text" inputmode="numeric" maxlength="10" placeholder="例如 30105_0817" autocomplete="off" aria-describedby="student-id-help" required>
     <p id="student-id-help">先打五碼班級座號，再打生日的月和日各兩碼。例如三年 1 班 5 號、8 月 17 日生日，就打 30105_0817</p>
@@ -46,10 +46,12 @@
     </div>
     <canvas id="battle-fx" class="battle-fx" aria-hidden="true"></canvas>
    </div>
-   <p id="word-status" class="word-status" role="status">用鍵盤打出上面的英文單字</p>
+   <p id="word-status" class="word-status" role="status">照著打出上面的英文單字</p>
+   <div id="touch-keys" class="touch-keys" role="group" aria-label="觸控鍵盤，按了就算打字" hidden></div>
    <p id="record-status" class="record-status" role="status"></p>
    <button id="album-open" type="button" class="sound-button">我的圖鑑 <span id="album-count"></span></button>
    <button id="room-open" type="button" class="sound-button" disabled>我的房間</button>
+   <button id="touch-toggle" type="button" class="sound-button" aria-expanded="false" hidden>顯示觸控鍵盤</button>
    <button id="weight-toggle" type="button" class="sound-button" aria-expanded="false">哪些字會先出現</button>
    <div id="weight-panel" class="hidden" aria-live="polite">
     <table>
@@ -69,7 +71,7 @@
    <div class="keyboard-topline">
     <div>
      <h2 class="keyboard-heading">完整音樂鍵盤</h2>
-     <p class="keyboard-hint">點這裡的按鍵只會發出聲音；要打單字，請用真的鍵盤</p>
+     <p class="keyboard-hint">點這裡的按鍵只會發出聲音；要打單字，請用<span class="by-key">真的鍵盤</span><span class="by-touch">單字下面的觸控鍵盤</span></p>
     </div>
     <button id="sound-toggle" type="button" class="sound-button" aria-pressed="false"> <span id="sound-on">♪ 聲音開啟</span> <span id="sound-off" class="hidden">♪ 聲音關閉</span> </button>
    </div>

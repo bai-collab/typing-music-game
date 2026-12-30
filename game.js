@@ -154,7 +154,7 @@ function nextWord() {
   }
   showWord(item);
   battle().meet(activeWord);
-  wordStatus.textContent = boss?.wordText() ?? `用鍵盤打出上面的英文單字（這個範圍共有 ${matching.length} 個字）`;
+  wordStatus.textContent = boss?.wordText() ?? `照著打出上面的英文單字（這個範圍共有 ${matching.length} 個字）`;
   renderWeights();
 }
 
@@ -244,8 +244,10 @@ byId('start-game').addEventListener('click', async () => {
   for (const id of ['vocabulary-panel', 'keyboard-panel', 'game-footer']) byId(id).classList.remove('hidden');
   byId('start-game').classList.add('hidden');
   studentIdInput.readOnly = true;
+  studentIdInput.blur(); // 平板內建的鍵盤要收起來，才不會蓋住遊戲
+  document.body.classList.add('logged-in');
   gradeSelect.value = gradeOf(studentId);
-  showLoginHelp('登入好了，看下面的英文單字，用鍵盤照著打', false);
+  showLoginHelp('登入好了，看下面的英文單字照著打', false);
   if (!boss?.login(studentId.slice(0, 5))) nextWord(); // 接點一
   const saved = await album.load(studentId);
   roomPanel.load(saved);
@@ -292,11 +294,15 @@ function noteFor(code) {
   };
 }
 
+function wakeAudio() {
+  audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+  if (audioContext.state !== 'running') audioContext.resume();
+}
+
 function playNote(frequency) {
   if (muted) return;
   try {
-    audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
-    if (audioContext.state === 'suspended') audioContext.resume();
+    wakeAudio();
     const now = audioContext.currentTime;
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
@@ -361,6 +367,75 @@ keyButtons.forEach(button => {
     setTimeout(() => release(code), 180);
   });
 });
+
+// ---------- 觸控鍵盤 ----------
+// 平板沒有實體鍵盤。這裡的按鍵會送出和實體鍵盤一樣的按鍵事件，所以打字、聲音和大魔王的規則都共用。
+const touchKeys = byId('touch-keys');
+const touchToggle = byId('touch-toggle');
+const TOUCH_ROWS = [
+  [...'qwertyuiop'], [...'asdfghjkl'], [...'zxcvbnm'],
+  ["'", '-', '/', ' ', 'Enter'], // 單字裡會用到的符號；Enter 只有打大魔王救人時用，平常不顯示
+];
+const TOUCH_CODES = { "'": 'Quote', '-': 'Minus', '/': 'Slash', ' ': 'Space', Enter: 'Enter' };
+const TOUCH_LABELS = { ' ': '空白鍵', Enter: 'Enter 救人' };
+
+touchKeys.append(...TOUCH_ROWS.map(keys => {
+  const row = document.createElement('div');
+  row.className = 'touch-row';
+  row.append(...keys.map(key => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'touch-key';
+    button.dataset.key = key;
+    button.textContent = TOUCH_LABELS[key] ?? key;
+    return button;
+  }));
+  return row;
+}));
+
+function sendKey(button, type) {
+  const { key } = button.dataset;
+  const code = TOUCH_CODES[key] ?? `Key${key.toUpperCase()}`;
+  button.classList.toggle('active', type === 'keydown');
+  document.body.dispatchEvent(new KeyboardEvent(type, { key, code, bubbles: true, cancelable: true }));
+}
+
+for (const button of touchKeys.querySelectorAll('.touch-key')) {
+  button.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    sendKey(button, 'keydown');
+  });
+  button.addEventListener('mousedown', event => event.preventDefault()); // 不搶焦點
+  // 手指放開時會連續來好幾個事件，只處理第一個。
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    button.addEventListener(type, () => { if (button.classList.contains('active')) sendKey(button, 'keyup'); });
+  }
+  // 輔助工具觸發的點擊沒有 pointer 事件，另外補上。
+  button.addEventListener('click', event => {
+    if (event.detail !== 0) return;
+    sendKey(button, 'keydown');
+    setTimeout(() => sendKey(button, 'keyup'), 180);
+  });
+}
+
+function showTouchKeys(on) {
+  touchKeys.hidden = !on;
+  document.body.classList.toggle('touch-on', on);
+  touchToggle.textContent = on ? '收起觸控鍵盤' : '顯示觸控鍵盤';
+  touchToggle.setAttribute('aria-expanded', String(on));
+}
+
+touchToggle.addEventListener('click', () => showTouchKeys(touchKeys.hidden));
+if (navigator.maxTouchPoints > 0) {
+  touchToggle.hidden = false;
+  showTouchKeys(matchMedia('(hover: none) and (pointer: coarse)').matches); // 有滑鼠的觸控筆電預設不顯示
+  // iPad 要等手指離開畫面才准播聲音，只在按下時開聲音會沒有反應。
+  for (const type of ['touchend', 'click']) {
+    document.addEventListener(type, () => { try { wakeAudio(); } catch { /* 沒有聲音也能玩 */ } }, { passive: true });
+  }
+}
 
 byId('sound-toggle').addEventListener('click', event => {
   muted = !muted;

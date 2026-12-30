@@ -59,7 +59,7 @@ window.createBoss = game => {
     <ul class="boss-how">
       <li>照著英文單字打，打對一個字母魔王就扣血。5 分鐘內打倒牠，全班就贏。</li>
       <li>畫面變<b class="red">紅色</b>：魔王瞄準你了，快打完換上來的短字，沒打完少 1 顆愛心。</li>
-      <li>畫面變<b class="yellow">黃色</b>：同學被瞄準或倒下了，按 <b>Enter</b> 再打完短字就能幫他。</li>
+      <li>畫面變<b class="yellow">黃色</b>：同學被瞄準或倒下了，按 <b>Enter<span class="by-touch"> 救人</span></b> 再打完短字就能幫他。</li>
       <li><b class="orange">火焰</b>、<b class="blue">冰凍</b>、<b class="purple">黑霧</b>：全班都換一個字，時間內打完才不會受傷。</li>
       <li>愛心沒了會倒下：繼續打字就能站起來。太多人倒下、來不及站起來，就輸了。</li>
     </ul>
@@ -104,8 +104,8 @@ window.createBoss = game => {
   make(`<p id="boss-ime" role="status" hidden>請切成英文輸入（按 Shift）</p>`, currentWordBox.nextSibling, currentWordBox.parentNode);
   make(`<div id="boss-intro" role="status" hidden>
     <p><b class="red">紅色</b>：魔王瞄準你，快打完換上來的短字。</p>
-    <p><b class="yellow">黃色</b>：同學需要幫忙，按 <b>Enter</b>。</p>
-    <small>按任意鍵開始（5 秒後自動開始）</small></div>`, null, document.body);
+    <p><b class="yellow">黃色</b>：同學需要幫忙，按 <b>Enter<span class="by-touch"> 救人</span></b>。</p>
+    <small>點一下畫面或按任意鍵開始（5 秒後自動開始）</small></div>`, null, document.body);
   make(`<div class="fighter boss-fighter">
     <p id="boss-mood"></p><canvas id="boss-sprite" class="word-sprite" role="img" aria-label="大魔王"></canvas>
   </div>`, find('battle-fx'), arenaBox);
@@ -529,7 +529,7 @@ window.createBoss = game => {
   // ---------- 時間到的檢查 ----------
   function watch() {
     const silent = Date.now() - heardAt;
-    if (silent > config.GIVE_UP_SECONDS * 1000) return drop(trial ? '連不上老師的電腦，先改成自己練習。' : '連不上老師的電腦，先改成自己練習。打的字還是會照平常存起來。');
+    if (silent > config.GIVE_UP_SECONDS * 1000) return drop(trial || !RECORD_URL ? '連不上老師的電腦，先改成自己練習。' : '連不上老師的電腦，先改成自己練習。打的字還是會照平常存起來。');
     // SSE 太久沒消息就改成每秒問一次。服務重開過的話，問到的會是「不認得」，就重新進場。
     if (Date.now() - streamAt > config.RECONNECT_SECONDS * 1000) polling = true;
     if (polling && Date.now() - askedAt >= POLL_MS) ask();
@@ -688,7 +688,8 @@ window.createBoss = game => {
     say('boss-alert-main', alert?.[1] ?? '');
     say('boss-alert-sub', alert?.[2] ?? '');
     show('boss-shield', shieldReady());
-    say('boss-shield', `開護盾（按 ${config.SHIELD_KEY}）`);
+    say('boss-shield', document.body.classList.contains('touch-on') ? '點這裡開護盾' : `開護盾（按 ${config.SHIELD_KEY}）`);
+    document.body.classList.toggle('boss-can-help', Boolean(alert?.[3])); // 有人可以救時，觸控鍵盤的「Enter 救人」才亮起來
 
     const doom = find('boss-doom');
     doom.hidden = !state.doomMs;
@@ -822,6 +823,7 @@ window.createBoss = game => {
       token = tabToken();
       choose();
       if (trial) find('record-status').textContent = '試玩版：打的字不會存成績。';
+      else if (!RECORD_URL) find('record-status').textContent = '這次打的字不會存成績。';
       return true;
     },
     arena: () => (mode === 'joined' && phase === 'playing' ? fighter : null),
