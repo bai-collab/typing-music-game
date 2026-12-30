@@ -1,5 +1,5 @@
 // 老師畫面：看誰進來了、按開始和結束；對戰中就是可以投影的大畫面。
-// 這裡只拿得到座號，也拿不到任何人打錯幾次。
+// 這裡只拿得到座號。每個人打完、打錯幾個字平常不顯示（畫面可能投影），老師按了才看得到。
 (() => {
   const find = id => document.getElementById(id);
   const SCALES = { lowest: '少很多', low: '少一點', normal: '標準', high: '多一點', highest: '多很多' };
@@ -22,6 +22,7 @@
   let sending = '', problem = '', release = 0;
   const PICKS = ['level', 'scale', 'style', 'tension'];
   let endTimers = [];
+  let eachOpen = false; // 有沒有打開「每個學生打幾個字」；換畫面就收起來
   // 名字結尾是數字時（假同學 1）後面接中文要空一格。
   const named = name => (/\d$/.test(name) ? `${name} ` : name);
   // 在場的真人和假同學分開寫。
@@ -31,6 +32,10 @@
   }
   const view = createSpriteView(find('boss'), 0);
   let shown = '';
+  const raid = createRaid(find('raid'), find('raid-names'), { pixel: 3, boss: find('boss'), field(box) {
+    const boss = find('boss').parentElement.getBoundingClientRect(); // 用外框量，魔王撲過來時隊形才不會跟著動
+    return { left: 12, right: boss.left - box.left + boss.width * 0.12, top: 24, bottom: box.height - 14 };
+  } });
 
   async function act(action, body) {
     const response = await fetch(`api/teacher/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -123,18 +128,15 @@
     say('url-note', [state.urls[0]?.includes('127.0.0.1') && '目前只有這台電腦打得開。',
       state.busyPorts.length && `連接埠 ${state.busyPorts.join('、')} 被別的程式用著，這次少一個網址。`].filter(Boolean).join(''));
     const humans = players.filter(player => !player.bot);
-    // 班級和大家不同的人，座號寫完整，老師才找得到是誰打錯。
-    const odd = player => Boolean(state.classCode) && player.code !== state.classCode;
-    const seat = player => `${odd(player) ? `${player.code} 班 ` : ''}${player.number} 號`;
     const others = humans.filter(player => player.online && odd(player)).length;
     say('who-title', `已進場 ${humans.filter(player => player.online).length} 人`);
     const list = find('who');
-    const signature = JSON.stringify(humans.map(player => [seat(player), player.online, player.polling, slow(player)]));
+    const signature = JSON.stringify(humans.map(player => [seatOf(player), player.online, player.polling, slow(player)]));
     if (list.dataset.signature !== signature) {
       list.dataset.signature = signature;
       list.replaceChildren(...humans.map(player => {
         const item = document.createElement('li');
-        item.textContent = player.online ? seat(player) : `${seat(player)}（斷線）`;
+        item.textContent = player.online ? seatOf(player) : `${seatOf(player)}（斷線）`;
         item.className = !player.online ? 'gone' : odd(player) ? 'odd' : player.polling ? 'spare' : '';
         if (player.online) {
           const small = document.createElement('small');
@@ -195,6 +197,7 @@
     say('time', clock(state.leftMs));
     const sprite = state.enraged ? '@boss-rage' : '@boss';
     if (sprite !== shown) view.show(shown = sprite);
+    raid.update(state);
     noteNews();
     const [tone, main, sub] = alertNow();
     find('alert').className = tone;
@@ -211,6 +214,33 @@
     say('shield-info', state.shield.used ? `護盾已經用過（${named(state.shield.name)}開的）` : state.classBonus.shields ? `全班護盾還沒用（${state.classBonus.shields} 人可以開）` : '');
     say('playing-info', problem || `${state.classCode} 班　第 ${state.level} 級　魔王血量：${SCALES[state.scale]}　徽章：${state.setting.styleName}　緊張程度：${state.setting.tensionName}`);
     say('link-info', linkText());
+  }
+
+  // 班級和大家不同的人，座號寫完整，老師才找得到是誰。
+  const odd = player => Boolean(state.classCode) && player.code !== state.classCode;
+  const seatOf = player => `${odd(player) ? `${player.code} 班 ` : ''}${player.number} 號`;
+
+  function each() {
+    const open = eachOpen && state.phase !== 'lobby';
+    find('each').hidden = !open;
+    document.body.classList.toggle('each-on', open);
+    for (const button of document.querySelectorAll('.each-open')) {
+      const label = open ? '收起每個學生的數字' : '看每個學生打幾個字';
+      if (button.textContent !== label) button.textContent = label;
+    }
+    if (!open) return;
+    const humans = state.players.filter(player => !player.bot);
+    const list = find('each-list');
+    const signature = JSON.stringify(humans.map(player => [seatOf(player), player.online, Boolean(player.down) && state.phase === 'playing', player.words, player.missed]));
+    if (list.dataset.signature === signature) return;
+    list.dataset.signature = signature;
+    list.replaceChildren(...humans.map(player => {
+      const item = document.createElement('li'), name = document.createElement('b');
+      name.textContent = `${seatOf(player)}${!player.online ? '（斷線）' : player.down && state.phase === 'playing' ? '（倒下）' : ''}`;
+      item.classList.toggle('gone', !player.online);
+      item.append(name, `打完 ${player.words} 個、打錯 ${player.missed} 個`);
+      return item;
+    }));
   }
 
   function over() {
@@ -246,6 +276,8 @@
     if (phase !== wasPhase) {
       unlock();
       problem = '';
+      eachOpen = false;
+      raid.reset();
       if (phase === 'lobby') { optionsKey = ''; filled = null; prefilled = false; touched = false; hadOnline = false; wanted = 0; }
       if (phase === 'playing') { seenArea = state.lastArea?.id ?? 0; news = null; }
       wasPhase = phase;
@@ -256,6 +288,7 @@
     if (phase === 'lobby') lobby();
     else if (phase === 'playing') playing();
     else over();
+    each();
   }
 
   function unlock() {
@@ -292,6 +325,8 @@
   }
   press('end', () => {
     if (sending || !find('end-confirm').hidden) return;
+    eachOpen = false; // 確認鈕在魔王那一塊，先換回去才看得到
+    render();
     const confirm = find('end-confirm');
     confirm.hidden = false;
     confirm.disabled = true;
@@ -300,6 +335,12 @@
   press('end-confirm', () => {
     disarmEnd();
     command('end', { round: state.round });
+  });
+  for (const button of document.querySelectorAll('.each-open')) button.addEventListener('click', () => {
+    button.blur();
+    eachOpen = !eachOpen;
+    disarmEnd(); // 確認鈕會被這一塊蓋住，等於取消，要結束就再按一次
+    render();
   });
   press('again', () => command('again', { round: state.round }));
   for (const select of document.querySelectorAll('select')) select.addEventListener('change', () => {

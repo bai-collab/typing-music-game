@@ -138,7 +138,7 @@ test('兩台電腦一起打：開始按兩次、重送、同座號、接手、�
     assert.equal(sb.state.bossMax, Math.round(5 * RULES.HP_PER_PLAYER['三年級'] * (RULES.HP_SMALL[4] ?? 1)));
 
     const startedHp = boss.game.bossHp;
-    const report = { conn: a.conn, round, seq: 1, correct: 7, wrong: 0, recent: '1111111', words: 1, streak: 7, done: [] };
+    const report = { conn: a.conn, round, seq: 1, correct: 7, wrong: 0, recent: '1111111', words: 1, missed: 0, streak: 7, done: [] };
     for (let i = 0; i < 10; i += 1) await post(url, 'api/report', report);
     // 假同學也在打，所以只算這個人自己的份。
     assert.equal(boss.game.players.get('30101').correct, 7);
@@ -198,7 +198,7 @@ test('真的起服務：單向連線和主控台的全部內容都找不到生�
     await send('api/teacher/start', { round, bots: 9, speed: 'fast', level: 1, scale: 'normal', style: 'even', tension: 'relaxed' });
     await send('api/teacher/aimme', { conn: me.conn, round });
     await send('api/badges', { conn: me.conn, attack: 2, hearts: 1, shield: 1 });
-    await send('api/report', { conn: me.conn, round, seq: 1, correct: 12, wrong: 1, recent: '1111111111110', words: 2, streak: 12, done: [] });
+    await send('api/report', { conn: me.conn, round, seq: 1, correct: 12, wrong: 1, recent: '1111111111110', words: 2, missed: 0, streak: 12, done: [] });
     await sleep(2500);
     assert.equal(stream.state.phase, 'playing');
     const everything = output + stream.raw + replies.join('');
@@ -219,7 +219,7 @@ async function student(url, seat, grade = '三年級') {
   return {
     conn: me.conn, stream,
     type: (letters, done = []) => post(url, 'api/report', { conn: me.conn, round: stream.state.round, seq: ++seq, correct: correct += letters,
-      wrong: 0, recent: '1'.repeat(Math.min(30, correct)), words: Math.floor(correct / 4), streak: correct, done }),
+      wrong: 0, recent: '1'.repeat(Math.min(30, correct)), words: Math.floor(correct / 4), missed: 0, streak: correct, done }),
   };
 }
 const teacher = async (url, action, body) => JSON.parse((await post(url, `api/teacher/${action}`, body)).text);
@@ -350,7 +350,7 @@ test('老師的畫面和動作：別的來源位址全部拒絕，遊戲不受�
       await refused();
       assert.equal(boss.game.phase, 'playing');
       assert.equal(boss.game.forced, null);
-      const report = { conn, round, seq: 1, correct: 3, wrong: 0, recent: '111', words: 1, streak: 3, done: [] };
+      const report = { conn, round, seq: 1, correct: 3, wrong: 0, recent: '111', words: 1, missed: 0, streak: 3, done: [] };
       assert.equal((await fromElsewhere(port, '/api/report', { method: 'POST', body: report })).status, 200);
       assert.equal(boss.game.players.get('30101').correct, 3);
       await teacher(boss.url, 'end', { round });

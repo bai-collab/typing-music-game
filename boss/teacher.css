@@ -54,9 +54,12 @@ button:disabled { opacity:.45; cursor:default; }
 #bar { height:100%; border-radius:18px; background:#ff5a4f; transition:width .3s; }
 #hp { font-size:34px; }
 #time { font-size:44px; color:#c9f36b; min-width:120px; text-align:right; }
-.stage { display:grid; grid-template-columns:minmax(300px, 460px) 1fr; gap:28px; margin-top:12px; align-items:center; }
-.boss { text-align:center; }
-#boss { width:min(440px, 100%, 56vh); aspect-ratio:1; image-rendering:pixelated; cursor:pointer; }
+.stage { display:grid; grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr); gap:28px; margin-top:12px; align-items:center; }
+.scene { position:relative; height:min(440px, 58vh); border-radius:16px; background:#17333a; }
+.boss { position:absolute; right:6px; bottom:8px; text-align:center; }
+#raid { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated; pointer-events:none; }
+.scene .raid-names span { font-size:18px; }
+#boss { width:min(320px, 42vh); aspect-ratio:1; image-rendering:pixelated; cursor:pointer; }
 #boss.stunned { filter:grayscale(1) brightness(1.5); transform:rotate(12deg); }
 #mood { font-size:30px; font-weight:800; color:#ffd23f; min-height:40px; }
 #playing.enraged #mood { color:#ff6a3d; }
@@ -88,3 +91,21 @@ button:disabled { opacity:.45; cursor:default; }
 #awards li { padding:14px 22px; border-radius:14px; background:#294246; font-size:26px; }
 #awards b { display:block; color:#ffd23f; font-size:22px; }
 #again { margin-top:24px; }
+.after { display:flex; align-items:center; gap:20px; margin-top:24px; }
+.after #again { margin-top:0; }
+
+/* 每個學生打幾個字：對戰中打開時代替魔王和提示那一塊，血量和時間還在上面 */
+.each-on .stage { display:none; }
+#each { margin-top:12px; padding:12px 24px; border-radius:14px; background:#12272b; border-left:4px solid #c9f36b; }
+#each-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(182px, 1fr)); gap:8px; list-style:none; }
+#each-list li { padding:6px 12px; border-radius:10px; background:#294246; font-size:16px; line-height:1.35; white-space:nowrap; }
+#each-list b { display:block; font-size:19px; color:#c9f36b; }
+#each-list li.gone { background:transparent; border:1px dashed #7d8f8d; color:#94aba9; }
+#each-list li.gone b { color:#94aba9; }
+#each p { margin-top:10px; font-size:15px; color:#94aba9; }
+
+/* 黑影上面的名字：只標倒下的和被瞄準的 */
+.raid-names { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+.raid-names span { position:absolute; transform:translate(-50%, -100%); padding:0 6px; border-radius:6px; background:#0b191d; color:#d5dde0; font-size:13px; font-weight:700; line-height:1.4; white-space:nowrap; }
+.raid-names span.aim { background:#c62f26; color:#fff; }
+.raid-names span[hidden] { display:none; }

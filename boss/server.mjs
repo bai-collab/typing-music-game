@@ -45,7 +45,7 @@ const SPRITE_FILES = ['sprites.js', ...['animals', 'people', 'food', 'things', '
 const FILES = [
   'index.html', 'style.css', 'room.css', 'words.js', 'record.js', ...SPRITE_FILES,
   'sprite-view.js', 'effects.js', 'battle.js', 'album.js', 'room.js', 'room-panel.js', 'game.js',
-  'boss/client.js', 'boss/boss.css', 'boss/teacher.html', 'boss/teacher.js', 'boss/teacher.css',
+  'boss/raid.js', 'boss/client.js', 'boss/boss.css', 'boss/teacher.html', 'boss/teacher.js', 'boss/teacher.css',
 ];
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 const TEACHER_PAGE = '/boss/teacher.html'; // 只從 /teacher 給
@@ -57,7 +57,7 @@ const API = {
   '/api/leave': { conn: 'string' },
   '/api/poll': { conn: 'string', delay: 'number', state: 'boolean' }, // delay：上一次來回幾毫秒，-1 是還沒量到；state：要不要順便拿狀態
   '/api/badges': { conn: 'string', attack: 'number', hearts: 'number', shield: 'number' },
-  '/api/report': { conn: 'string', round: 'number', seq: 'number', correct: 'number', wrong: 'number', recent: 'string', words: 'number', streak: 'number', done: 'array' },
+  '/api/report': { conn: 'string', round: 'number', seq: 'number', correct: 'number', wrong: 'number', recent: 'string', words: 'number', missed: 'number', streak: 'number', done: 'array' },
   '/api/shield': { conn: 'string', round: 'number', area: 'number' },
   '/api/teacher/start': { round: 'number', bots: 'number', speed: 'string', level: 'number', scale: 'string', style: 'string', tension: 'string' },
   '/api/teacher/pick': { style: 'string', tension: 'string' }, // 還沒開打時老師改下拉選單，學生的等待畫面跟著寫對
@@ -88,7 +88,7 @@ export function addBoss(html, mode = 'trial') {
   once(html, gameTag, '首頁載入 game.js 的那一行');
   return html
     .replace('</head>', () => `  <meta name="boss-mode" content="${mode}">\n  <link href="boss/boss.css" rel="stylesheet">\n</head>`)
-    .replace(gameTag, () => `<script src="boss/client.js"></script>\n  ${gameTag}`);
+    .replace(gameTag, () => `<script src="boss/raid.js"></script>\n  <script src="boss/client.js"></script>\n  ${gameTag}`);
 }
 
 function loadFiles(folder, mode, save) {

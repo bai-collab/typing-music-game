@@ -73,6 +73,7 @@ export const RULES = {
   AREA_EVERY_SECONDS: 60, // 每幾秒放一次
   AREA_WARN_SECONDS: 5,   // 預告幾秒
   AREA_PASS_TENTHS: 8,    // 打完的人有幾成（8 ＝八成），沒打完的人才只扣 1 格
+  HIT_SHOW_MS: 700,       // 打對字母後，團戰畫面上的黑影顯示「正在打」多久
   FOG_EXTRA_SECONDS: 4,   // 黑霧多給幾秒
   FOG_SHOW_SECONDS: 3,    // 黑霧：英文先給看幾秒
   FOG_STUCK_SECONDS: 3,   // 黑霧：卡住幾秒露出下一個字母
@@ -185,8 +186,8 @@ export function createGame(words, rules = {}, { firstRound = 1 } = {}) {
 
 // claimed 是學生電腦說的累計數，correct 是真的算進去的；兩個不一樣，代表有一段不合理的暴增沒算。
 const newStats = now => ({
-  seq: 0, claimed: 0, reportAt: now, spare: null, correct: 0, wrong: 0, recent: '', words: 0, streak: 0, restUntil: 0, rescues: 0, down: null, marks: [],
-  activeFrom: now, activeAt: now, readySince: now, safeUntil: 0, introUntil: 0,
+  seq: 0, claimed: 0, reportAt: now, spare: null, correct: 0, wrong: 0, recent: '', words: 0, missed: 0, streak: 0, restUntil: 0, rescues: 0, down: null, marks: [],
+  activeFrom: now, activeAt: now, readySince: now, safeUntil: 0, introUntil: 0, hitAt: -Infinity,
 });
 const newPlayer = (seat, grade, rules, now) => ({
   seat, grade, bot: false, token: '', conn: '', online: false, offlineAt: now,
@@ -420,7 +421,7 @@ export function report(game, data, now, random) {
   const { rules } = game;
   const count = value => Number.isInteger(value) && value >= 0 && value <= BIG_NUMBER;
   if (!(Number.isSafeInteger(data.round) && data.round >= 0) ||
-      ![data.seq, data.correct, data.wrong, data.words, data.streak].every(count) ||
+      ![data.seq, data.correct, data.wrong, data.words, data.missed, data.streak].every(count) ||
       typeof data.recent !== 'string' || !/^[01]*$/.test(data.recent) || data.recent.length > rules.RECENT_LETTERS ||
       !Array.isArray(data.done) || data.done.length > rules.DONE_KEPT ||
       !data.done.every(item => item && typeof item === 'object' && count(item.id) && count(item.took))) {
@@ -440,6 +441,7 @@ export function report(game, data, now, random) {
   Object.assign(player, {
     seq: data.seq, correct: player.correct + gained, wrong, recent: data.recent,
     words: Math.max(player.words, Math.min(data.words, player.correct + gained)),
+    missed: Math.max(player.missed, Math.min(data.missed, wrong)), // 打錯過的字，不會比按錯的鍵多
     streak: Math.max(player.streak, Math.min(data.streak, player.correct + gained)),
   });
   if (!player.marks.length || now - player.marks.at(-1)[0] >= 2000) player.marks.push([now, player.correct, player.wrong]);
@@ -448,6 +450,7 @@ export function report(game, data, now, random) {
     // 倒下的人打的字不扣魔王血；打對夠多個字就自己復活。
     if (player.words - player.down.wordsAt >= reviveNeed(game)) revive(game, player, 'self', now);
   } else if (gained) {
+    player.hitAt = now;
     const attack = 1 + attackBonus(game, player), stun = now < game.stunUntil ? rules.STUN_BONUS : 1, rage = enraged(game) ? rules.RAGE_BONUS : 1;
     const before = game.bossHp;
     game.bossHp = Math.max(0, before - gained * Math.round(UNIT * attack * stun * rage));
@@ -803,7 +806,21 @@ function summarize(game) {
 // ---------- 給某一台電腦看的內容 ----------
 const remaining = (at, now) => Math.max(0, Math.round((at - now) / 100) * 100);
 
-// 學生和老師都看得到的部分。只有座號；誰打錯幾次、打錯比例都不會傳出去。
+// 團戰畫面用：每個人一個字母（. 站著、! 正在打、x 倒下、- 不在），照進場順序，開打後順序不變。
+// 只說有沒有在打，不說打了多少、打錯多少。
+function raidView(game, now) {
+  const people = [...game.players.values()], slot = seat => people.findIndex(player => player.seat === seat);
+  const { aim, last } = game;
+  return {
+    party: people.map(player => (!player.online ? '-' : player.down ? 'x' : now - player.hitAt < game.rules.HIT_SHOW_MS ? '!' : '.')).join(''),
+    aim: aim ? slot(aim.seat) : -1, aimId: aim?.id ?? 0,
+    last: last && { id: last.id, slot: slot(last.seat), outcome: last.outcome },
+    // 要標名字的人：倒下的和被瞄準的。
+    marks: people.flatMap((player, i) => (player.online && (player.down || player.seat === aim?.seat) ? [[i, seatName(player.seat)]] : [])),
+  };
+}
+
+// 學生和老師都看得到的部分。只有座號；誰打完、打錯幾個字只給老師畫面（teacherView），不傳給其他學生。
 function common(game, now) {
   const present = onlinePlayers(game);
   return {
@@ -815,6 +832,7 @@ function common(game, now) {
     doomMs: game.doomAt ? Math.max(1, remaining(game.doomAt, now)) : 0,
     downCount: present.filter(player => player.down).length,
     present: present.length,
+    raid: game.phase === 'playing' ? raidView(game, now) : null,
     shield: { ...game.shield },
     classBonus: classBonus(game),
     // 這一場（等待時是老師目前選的）的設定：畫面上的徽章說明和秒數都照這裡寫。
@@ -837,9 +855,9 @@ export function view(game, conn, now) {
     ...common(game, now),
     humans: onlinePlayers(game).filter(player => !player.bot).map(player => seatNumber(player.seat)).sort((a, b) => a - b),
     me: {
-      number: seatNumber(me.seat), grade: me.grade, hp: me.hp, maxHp: maxHp(game, me),
+      number: seatNumber(me.seat), slot: [...game.players.keys()].indexOf(me.seat), grade: me.grade, hp: me.hp, maxHp: maxHp(game, me),
       attack: Math.round(attackBonus(game, me) * 100), canShield: me.badges.shield > 0,
-      seq: me.seq, correct: me.claimed, wrong: me.wrong, recent: me.recent, words: me.words, streak: me.streak,
+      seq: me.seq, correct: me.claimed, wrong: me.wrong, recent: me.recent, words: me.words, missed: me.missed, streak: me.streak,
       activeMs: Math.max(0, remaining(game.phase === 'over' ? game.endedAt : now, me.activeFrom)),
       forced: game.forced === me.seat, defendMs: defendDuration(game, me.grade),
       duty: game.phase === 'playing' ? rescueDuty(game, me) : null, intro: now < me.introUntil,
@@ -893,6 +911,7 @@ export function teacherView(game, now) {
     classCode: game.phase === 'lobby' ? classCodeOf(game) : game.classCode,
     players: people.map(player => ({
       seat: player.seat, code: player.bot ? '' : player.seat.slice(0, 3), number: seatNumber(player.seat), bot: player.bot, online: player.online, down: Boolean(player.down),
+      ...(player.bot ? {} : { words: player.words, missed: player.missed }), // 老師按開才看得到
     })),
     aim: aim && { number: seatNumber(aim.seat), name: seatName(aim.seat), leftMs: remaining(aim.deadline - game.rules.GRACE_SECONDS * 1000, now), helped: aim.helpers.size, need: rescuersNeeded(game) },
     area: area && {

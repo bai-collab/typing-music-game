@@ -26,6 +26,7 @@ window.createBoss = game => {
   let answered = new Set();                // 這一場打完過的事件編號
   let aimSeen = 0, aimEnd = 0, areaSeen = 0, areaEnd = 0, shown = { aim: 0, area: 0, revive: 0 }, notice = null, raged = false;
   let heardAt = 0, joining = false, bufferUntil = 0, run = 0;
+  let slipped = false; // 現在這個字（不含換上來的字）按錯過了沒有
   let polling = false, asking = false, askedAt = 0, streamAt = 0, streamTryAt = 0, delay = -1, newest = 0, joinLost = false;
   let progress = null, sentBadges = '', loginNote = '';
   let timers = [], view = null, effects = null, bossShown = '';
@@ -108,6 +109,9 @@ window.createBoss = game => {
   make(`<div class="fighter boss-fighter">
     <p id="boss-mood"></p><canvas id="boss-sprite" class="word-sprite" role="img" aria-label="大魔王"></canvas>
   </div>`, find('battle-fx'), arenaBox);
+  make(`<canvas id="boss-raid" class="battle-fx" aria-hidden="true"></canvas>`, find('battle-fx'), arenaBox);
+  make(`<div id="boss-raid-names" class="raid-names" aria-hidden="true"></div>`, find('battle-fx'), arenaBox);
+  let raid = null; // 其他同學的黑影和魔王的攻擊動作
   make(`<p id="boss-speed"></p>`, null, arenaBox);
   make(`<p id="boss-trial" hidden><button id="boss-aimme" type="button" class="sound-button">讓魔王下一次瞄準我</button> <span id="boss-trial-note">試玩專用</span></p>`,
     wordStatus.nextSibling, panel);
@@ -302,8 +306,9 @@ window.createBoss = game => {
     document.body.classList.toggle('boss-playing', phase === 'playing');
     game.lockControls(phase === 'playing');
     if (phase === 'playing') {
-      counts = { seq: me.seq, correct: me.correct, wrong: me.wrong, recent: me.recent, words: me.words, streak: me.streak, done: [] };
+      counts = { seq: me.seq, correct: me.correct, wrong: me.wrong, recent: me.recent, words: me.words, missed: me.missed, streak: me.streak, done: [] };
       run = 0;
+      slipped = false;
       aimSeen = 0;
       areaSeen = 0;
       answered = new Set();
@@ -315,6 +320,8 @@ window.createBoss = game => {
       if (!view) view = createSpriteView(find('boss-sprite'), 0.6);
       bossShown = '';
       effects ||= createEffects(find('battle-fx'));
+      raid ||= createRaid(find('boss-raid'), find('boss-raid-names'), { pixel: 2, boss: find('boss-sprite'), hero: find('player-sprite'), field: raidField });
+      raid.reset();
       game.restart();
     } else if (phase === 'lobby') {
       find('boss-start').disabled = false;
@@ -323,7 +330,15 @@ window.createBoss = game => {
     } else showOver(from === 'playing' ? Math.max(counts.correct, me.correct) : me.correct);
     show('boss-doom', false);
     show('boss-ime', false);
-    if (phase !== 'playing') closeIntro();
+    if (phase !== 'playing') { closeIntro(); raid?.reset(); } // 打完就停掉團戰動畫
+  }
+
+  // 黑影站在勇者和魔王中間；畫面太窄就站在最下面一排。
+  function raidField(box) {
+    const hero = find('player-sprite').getBoundingClientRect(), boss = find('boss-sprite').parentElement.getBoundingClientRect(); // 用外框量，魔王撲過來時隊形才不會跟著動
+    const left = hero.left - box.left + hero.width * 0.85, right = boss.left - box.left + boss.width * 0.2;
+    return right - left > 140 ? { left, right, top: box.height * 0.42, bottom: box.height - 14 }
+      : { left: 10, right: box.width - 10, top: box.height - 70, bottom: box.height - 8 };
   }
 
   function intro() {
@@ -558,6 +573,7 @@ window.createBoss = game => {
     phase = '';
     round = 0;
     state = null;
+    raid?.reset();
     document.body.classList.remove('boss-on', 'boss-playing');
     arenaBox.classList.remove('boss-aimed', 'boss-call', 'boss-stunned', 'boss-fire', 'boss-ice', 'boss-dark', 'boss-ghost', 'boss-enraged');
     for (const id of ['boss-choice', 'boss-lobby', 'boss-over', 'boss-top', 'boss-alert', 'boss-trial', 'boss-net', 'boss-doom']) show(id, false);
@@ -696,6 +712,7 @@ window.createBoss = game => {
     ]) arenaBox.classList.toggle(name, on);
     const sprite = state.enraged ? '@boss-rage' : '@boss';
     if (sprite !== bossShown) view.show(bossShown = sprite);
+    raid.update(state, me.slot);
     say('boss-mood', state.stunned ? '★ 暈了！傷害 2 倍 ★' : state.enraged ? '狂暴！' : `大魔王　第 ${state.level} 級`);
     say('boss-speed', speedText(counts.correct));
     find('boss-aimme').disabled = me.forced;
@@ -749,6 +766,10 @@ window.createBoss = game => {
     },
     miss() {
       count(false);
+      // 一個字按錯幾次都只算打錯一個字；換上來的字和原本的字分開記。
+      if (!(temp ? temp.slipped : slipped)) counts.missed += 1;
+      if (temp) temp.slipped = true;
+      else slipped = true;
       find('combo').textContent = '';
       if (!state.me.down) shake([{ transform: 'none' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], { transform: 'scale(1.05)' }, 180);
       return false;
@@ -846,6 +867,7 @@ window.createBoss = game => {
     doneText() {
       if (mode !== 'joined' || phase !== 'playing') return null;
       counts.words += 1;
+      if (!temp) slipped = false;
       return temp ? '打完了！' : state.me.down ? '打完一個字！' : '魔王扣血了！';
     },
     tempDone() {

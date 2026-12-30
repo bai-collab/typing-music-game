@@ -153,7 +153,7 @@ export function createBots(random, { profile } = {}) {
         mind.sentAt = now;
         mind.seq += 1;
         report(game, { conn: mind.player.conn, round: game.round, seq: mind.seq, correct: mind.correct, wrong: mind.wrong,
-          recent: mind.recent, words: mind.words, streak: mind.streak, done: mind.done }, now, random);
+          recent: mind.recent, words: mind.words, missed: 0, streak: mind.streak, done: mind.done }, now, random);
         if (game.phase !== 'playing') return;
       }
     },

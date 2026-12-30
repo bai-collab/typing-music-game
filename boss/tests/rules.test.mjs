@@ -22,13 +22,13 @@ function room(count = 1, { grade = '三年級', options = {}, begin = true, base
   const game = rules.createGame(WORDS, { ...base, ...options });
   const people = Array.from({ length: count }, (_, i) => {
     const seat = `301${String(i + 1).padStart(2, '0')}`;
-    const person = { seat, conn: `conn-${i + 1}`, seq: 0, correct: 0, wrong: 0, recent: '', words: 0, streak: 0, done: [] };
+    const person = { seat, conn: `conn-${i + 1}`, seq: 0, correct: 0, wrong: 0, recent: '', words: 0, missed: 0, streak: 0, done: [] };
     assert.equal(rules.join(game, { seat, token: `token000${i}`, grade, conn: person.conn }, 0).ok, true);
     rules.setOnline(game, person.conn, true, 0);
     return person;
   });
   const message = p => ({ conn: p.conn, round: game.round, seq: p.seq, correct: p.correct, wrong: p.wrong, recent: p.recent,
-    words: p.words, streak: p.streak, done: p.done });
+    words: p.words, missed: p.missed, streak: p.streak, done: p.done });
   // 打 right 個對的、miss 個錯的，送出一次進度。
   const type = (p, right, now, miss = 0) => {
     p.correct += right;
@@ -278,7 +278,7 @@ test('開打後才進來的人可以直接加入，魔王血量不變，打的�
   assert.equal(rules.join(game, { seat: '30130', token: 'latelate', grade: '三年級', conn: 'late' }, 5000).ok, true);
   rules.setOnline(game, 'late', true, 5000);
   assert.equal(game.bossMax / UNIT, 120);
-  rules.report(game, { conn: 'late', round: 1, seq: 1, correct: 4, wrong: 0, recent: '1111', words: 1, streak: 4, done: [] }, 6000, random);
+  rules.report(game, { conn: 'late', round: 1, seq: 1, correct: 4, wrong: 0, recent: '1111', words: 1, missed: 0, streak: 4, done: [] }, 6000, random);
   assert.equal(game.bossHp / UNIT, 116);
 });
 
@@ -817,7 +817,7 @@ test('服務重開後場次編號不同：舊畫面的累計數不會算進新�
   rules.join(game, { seat: '30101', token: 'token0000', grade: '三年級', conn: 'new' }, 0);
   rules.setOnline(game, 'new', true, 0);
   rules.start(game, { round: 987654321, bots: 0, speed: 'normal' }, 0);
-  const old = { conn: 'new', round: 1, seq: 500, correct: 100, wrong: 0, recent: '1', words: 20, streak: 9, done: [] };
+  const old = { conn: 'new', round: 1, seq: 500, correct: 100, wrong: 0, recent: '1', words: 20, missed: 0, streak: 9, done: [] };
   assert.equal(rules.report(game, old, 100, random).ok, true);
   assert.equal(game.bossHp, game.bossMax);
 });
@@ -1321,4 +1321,43 @@ test('換班：等待時新的班進來，上一班斷線的座號收掉；同�
   assert.equal(seats(), '30103,60101,60199', '離開滿 10 秒的別班才收，自己班的留著');
   enter('60102', 76000);
   assert.equal(seats(), '60101,60102,60199');
+});
+
+test('老師看得到每個人打完、打錯幾個字；重送不多算，其他學生看不到，下一場歸零', () => {
+  const { game, people, type } = room(2);
+  Object.assign(people[0], { words: 3, missed: 2 });
+  type(people[0], 12, 5000, 3);
+  Object.assign(people[0], { words: 1, missed: 1 }); // 比較小的數字不會蓋掉
+  type(people[0], 0, 5500);
+  Object.assign(people[1], { words: 1, missed: 9 }); // 打錯的字不會比按錯的鍵多
+  type(people[1], 4, 5500, 1);
+  const seen = rules.teacherView(game, 6000).players.map(({ number, words, missed }) => [number, words, missed]);
+  assert.deepEqual(seen, [[1, 3, 2], [2, 1, 1]]);
+  assert.equal(rules.view(game, people[0].conn, 6000).me.missed, 2, '重新整理後接著算');
+  const other = JSON.stringify({ ...rules.view(game, people[1].conn, 6000), me: null });
+  assert.doesNotMatch(other, /"(missed|words|wrong)"/);
+  rules.end(game, { round: game.round }, 7000);
+  assert.equal(rules.teacherView(game, 7000).players[0].missed, 2, '結束畫面還看得到');
+  rules.again(game, { round: game.round }, 8000);
+  assert.deepEqual(rules.teacherView(game, 8000).players.map(({ words, missed }) => [words, missed]), [[0, 0], [0, 0]]);
+});
+
+test('團戰畫面：黑影照進場順序，看得出誰在打、誰倒下、誰不在、瞄準誰，不含打字數字', () => {
+  const { game, people, type } = room(4, { base: rules.RULES });
+  type(people[0], 5, 3000);
+  fallen(game, people[2]);
+  rules.setOnline(game, people[3].conn, false, 3000);
+  const seen = now => rules.view(game, people[1].conn, now);
+  assert.equal(seen(3100).raid.party, '!.x-');
+  assert.equal(seen(3100).me.slot, 1);
+  assert.deepEqual(seen(3100).raid.marks, [[2, '3 號']]);
+  assert.equal(seen(3000 + rules.RULES.HIT_SHOW_MS).raid.party[0], '.', '停一下就不算正在打');
+  assert.deepEqual(rules.teacherView(game, 3100).raid, seen(3100).raid, '老師和學生看到一樣的團戰');
+  type(people[1], 8, 21000, 4);
+  rules.tick(game, 21100, random);
+  assert.equal(seen(21100).raid.aim, 1);
+  assert.equal(seen(21100).raid.aimId, game.aim.id);
+  assert.deepEqual(Object.keys(seen(21100).raid).sort(), ['aim', 'aimId', 'last', 'marks', 'party']);
+  rules.end(game, { round: game.round }, 22000);
+  assert.equal(seen(22000).raid, null, '沒在對戰就不送');
 });

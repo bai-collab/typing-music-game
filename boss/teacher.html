@@ -54,9 +54,10 @@
       <b id="time"></b>
     </div>
     <div class="stage">
-      <div class="boss">
-        <canvas id="boss" aria-label="大魔王"></canvas>
-        <p id="mood"></p>
+      <div class="scene">
+        <div class="boss"><canvas id="boss" aria-label="大魔王"></canvas><p id="mood"></p></div>
+        <canvas id="raid" aria-hidden="true"></canvas>
+        <div id="raid-names" class="raid-names" aria-hidden="true"></div>
       </div>
       <div class="board">
         <div id="alert" role="status"><p id="alert-main"></p><p id="alert-sub"></p></div>
@@ -66,7 +67,7 @@
         <button id="end-confirm" type="button" hidden>確定結束這一場（不算輸贏）</button>
       </div>
     </div>
-    <p class="foot"><span id="playing-info"></span> <span id="link-info"></span> <button id="end" type="button">結束這一場</button></p>
+    <p class="foot"><span id="playing-info"></span> <span id="link-info"></span> <button class="each-open" type="button">看每個學生打幾個字</button> <button id="end" type="button">結束這一場</button></p>
   </section>
 
   <section id="over" hidden>
@@ -76,13 +77,20 @@
     <p id="speed-text"></p>
     <p id="advice"></p>
     <p id="level-text"></p>
-    <button id="again" type="button" class="main">再打一場</button>
+    <p class="after"><button id="again" type="button" class="main">再打一場</button> <button class="each-open" type="button">看每個學生打幾個字</button></p>
+  </section>
+
+  <section id="each" hidden>
+    <h2>每個學生這一場打幾個字</h2>
+    <ul id="each-list"></ul>
+    <p>「打錯」是打那個字時按錯過鍵，按錯幾次都算 1 個字；換上來的短字也算。按「再打一場」就從 0 重新算。</p>
   </section>
 </main>
 
 <script src="sprites.js"></script>
 <script src="sprites/battle.js"></script>
 <script src="sprite-view.js"></script>
+<script src="boss/raid.js"></script>
 <script src="boss/teacher.js"></script>
 </body>
 </html>

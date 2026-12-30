@@ -125,3 +125,9 @@ body.boss-playing #battle #current-word.boss-fog .word-letter:not(.correct):not(
   #boss-net, #boss-doom { white-space:normal; width:90%; }
 }
 @media(prefers-reduced-motion:reduce) { #boss-bar { transition:none; } }
+
+/* 黑影上面的名字：只標倒下的和被瞄準的 */
+.raid-names { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+.raid-names span { position:absolute; transform:translate(-50%, -100%); padding:0 6px; border-radius:6px; background:#0b191d; color:#d5dde0; font-size:13px; font-weight:700; line-height:1.4; white-space:nowrap; }
+.raid-names span.aim { background:#c62f26; color:#fff; }
+.raid-names span[hidden] { display:none; }
