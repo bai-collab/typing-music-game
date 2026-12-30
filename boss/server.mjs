@@ -45,7 +45,7 @@ const MAX_DELAY = 60000;
 const SPRITE_FILES = ['sprites.js', ...['animals', 'people', 'food', 'things', 'wear-body', 'places', 'numbers-colors', 'time', 'battle'].map(name => `sprites/${name}.js`)];
 const FILES = [
   'index.html', 'style.css', 'room.css', 'words.js', 'record.js', ...SPRITE_FILES,
-  'sprite-view.js', 'effects.js', 'battle.js', 'album.js', 'room.js', 'room-panel.js', 'game.js',
+  'sprite-view.js', 'effects.js', 'battle.js', 'album.js', 'room.js', 'room-panel.js', 'handwriting.js', 'hand-pad.js', 'game.js',
   'boss/raid.js', 'boss/client.js', 'boss/boss.css', 'boss/teacher.html', 'boss/teacher.js', 'boss/teacher.css',
 ];
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };

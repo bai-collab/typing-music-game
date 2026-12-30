@@ -39,6 +39,15 @@ const boss = window.createBoss?.({ restart: restartWords, holdWord, releaseWord,
 const battle = () => boss?.arena() ?? soloBattle; // 接點二：大魔王進行中換掉單人對戰，離開時換回來
 let parked = null; // 接點三：暫時換成防禦單字時，打到一半的字收在這裡
 
+// ---------- 手寫寫字格的接點 ----------
+const handPad = createHandPad({
+  now: () => ({ word: activeWord, index: typedCount, ready: gameStarted && !battle().isOver() && !document.querySelector('dialog[open]') }),
+  send: tapKey,
+  changed: open => showTouchKeys(open),
+  unclear: () => { wordStatus.textContent = `已完成 ${typedCount} / ${activeWord.target.length} 個字母`; }, // 蓋掉上次的「字母不符」，看不清楚不算錯
+});
+const verb = () => (document.body.classList.contains('hand-on') ? '寫' : '打'); // 畫面上的說法跟著輸入方式換
+
 function restartWords() {
   clearTimeout(nextWordTimer);
   parked = null;
@@ -67,6 +76,7 @@ function releaseWord() {
   currentWord.replaceChildren(...letters);
   byId('current-meaning').textContent = meaning;
   wordStatus.textContent = '回到剛才的字，繼續打';
+  handPad.reset();
 }
 
 // 接點四：對戰中鎖住年級，關閉並停用圖鑑和房間視窗。
@@ -139,6 +149,7 @@ function showWord(item) {
     return span;
   }));
   byId('current-meaning').textContent = activeWord.meaning;
+  handPad.reset();
 }
 
 function nextWord() {
@@ -154,7 +165,7 @@ function nextWord() {
   }
   showWord(item);
   battle().meet(activeWord);
-  wordStatus.textContent = boss?.wordText() ?? `照著打出上面的英文單字（這個範圍共有 ${matching.length} 個字）`;
+  wordStatus.textContent = boss?.wordText() ?? `照著${verb()}出上面的英文單字（這個範圍共有 ${matching.length} 個字）`;
   renderWeights();
 }
 
@@ -253,7 +264,7 @@ byId('start-game').addEventListener('click', async () => {
   roomPanel.load(saved);
   boss?.progressLoaded(album.progress); // 接點六
   if (RECORD_URL && saved && !saved.words.length) {
-    showLoginHelp('第一次玩嗎？直接開始打字就可以。以前玩過的話，座號或生日可能打錯了，請重新整理網頁再輸入一次', true);
+    showLoginHelp('第一次玩嗎？直接開始就可以。以前玩過的話，座號或生日可能打錯了，請重新整理網頁再輸入一次', true);
   }
 });
 
@@ -338,7 +349,10 @@ function release(code) {
 window.addEventListener('keydown', event => {
   if (!gameStarted || event.target === gradeSelect || document.querySelector('dialog[open]')) return;
   if (boss?.key(event)) return; // 接點六
-  if (event.key.length === 1 && !event.repeat) typeLetter(event.key); // 按著不放不算一直打
+  if (event.key.length === 1 && !event.repeat) {
+    typeLetter(event.key); // 按著不放不算一直打
+    handPad.sync();
+  }
   if (!buttons.has(event.code)) return;
   event.preventDefault();
   if (!event.repeat) press(event.code);
@@ -420,16 +434,34 @@ for (const button of touchKeys.querySelectorAll('.touch-key')) {
   });
 }
 
-function showTouchKeys(on) {
-  touchKeys.hidden = !on;
-  document.body.classList.toggle('touch-on', on);
-  touchToggle.textContent = on ? '收起觸控鍵盤' : '顯示觸控鍵盤';
-  touchToggle.setAttribute('aria-expanded', String(on));
+// 手寫寫字格借用觸控鍵盤的按鍵：同一套按下和放開。
+function tapKey(key) {
+  const button = touchKeys.querySelector(`[data-key="${key}"]`);
+  sendKey(button, 'keydown');
+  sendKey(button, 'keyup');
 }
 
-touchToggle.addEventListener('click', () => showTouchKeys(touchKeys.hidden));
+// on：觸控鍵盤或寫字格（看現在選哪一種）要不要打開。
+let touchOpen = false;
+function showTouchKeys(on) {
+  touchOpen = on;
+  const hand = handPad.active();
+  touchKeys.hidden = !on || hand;
+  document.body.classList.toggle('touch-on', on);
+  document.body.classList.toggle('hand-on', on && hand);
+  handPad.show(on && hand);
+  touchToggle.textContent = `${on ? '收起' : '顯示'}${hand ? '寫字格' : '觸控鍵盤'}`;
+  touchToggle.setAttribute('aria-expanded', String(on));
+  // 打到一半的字照舊，只換說法。
+  for (const element of [wordStatus, studentIdHelp]) {
+    element.textContent = element.textContent.replace(/照著[打寫]/, `照著${verb()}`);
+  }
+}
+
+touchToggle.addEventListener('click', () => showTouchKeys(!touchOpen));
 if (navigator.maxTouchPoints > 0) {
   touchToggle.hidden = false;
+  handPad.enable();
   showTouchKeys(matchMedia('(hover: none) and (pointer: coarse)').matches); // 有滑鼠的觸控筆電預設不顯示
   // iPad 要等手指離開畫面才准播聲音，只在按下時開聲音會沒有反應。
   for (const type of ['touchend', 'click']) {

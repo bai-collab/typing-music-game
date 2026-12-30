@@ -163,8 +163,33 @@ body.boss-playing .touch-key[data-key="Enter"] { display:block; }
 body.boss-on:not(.boss-playing) .touch-keys, body.boss-on:not(.boss-playing) #touch-toggle { display:none; }
 #touch-toggle { margin-top:16px; margin-right:8px; padding:8px 16px; font-weight:600; }
 
-/* 同一句話兩種說法：用實體鍵盤的、用觸控鍵盤的 */
-body.touch-on .by-key, body:not(.touch-on) .by-touch { display:none; }
+/* 手寫寫字格：左邊四線格（高度由 hand-pad.js 照螢幕調整），右邊提示和按鈕 */
+.hand-pad { display:flex; gap:12px; margin:8px 0 10px; }
+.hand-pad[hidden], .hand-symbols[hidden], #hand-toggle[hidden], body.boss-on #hand-toggle { display:none; }
+.hand-board { position:relative; flex:1; min-width:320px; height:260px; border:2px solid #385155; border-radius:16px; background:#12272b; overflow:hidden; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+.hand-board.good { border-color:#c9f36b; box-shadow:0 0 24px #c9f36b66; }
+#hand-canvas { display:block; width:100%; height:100%; touch-action:none; cursor:crosshair; }
+.hand-symbols { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:12px; padding:12px; background:#12272b; }
+.hand-symbols .touch-key { flex:0 1 160px; height:96px; font-size:32px; border-color:#e4ff9f; color:#c9f36b; }
+.hand-symbols .touch-key[data-sym=" "] { font-size:20px; }
+.hand-symbols .touch-key[hidden] { display:none; }
+.hand-symbols .touch-key:active { background:#c9f36b; color:#152a24; }
+.hand-side { flex:none; width:164px; display:flex; flex-direction:column; justify-content:center; gap:12px; }
+#hand-hint { height:81px; overflow:hidden; font-size:18px; font-weight:700; line-height:1.5; }
+.hand-side .sound-button { padding:12px 8px; font-size:18px; font-weight:700; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
+#hand-toggle { margin-left:auto; padding:4px 16px; font-weight:600; }
+.hand-side #hand-toggle { margin:0; }
+/* 窄畫面（手機、分割畫面）：按鈕排到寫字格下面 */
+@media(max-width:640px) {
+  .hand-pad { flex-direction:column; }
+  .hand-board { flex:none; min-width:0; }
+  .hand-side { width:auto; flex-direction:row; flex-wrap:wrap; }
+  .hand-side #hand-hint { flex-basis:100%; height:54px; }
+  .hand-side .sound-button { flex:1; }
+}
+
+/* 同一句話三種說法：用實體鍵盤的、用觸控鍵盤的、用手寫的 */
+body.touch-on .by-key, body:not(.touch-on) .by-touch, body:not(.hand-on) .by-hand, body.hand-on .by-touch { display:none; }
 
 /* 用觸控鍵盤時收掉標題，單字和鍵盤才能同時看到 */
 body.touch-on.logged-in .shell { padding-top:12px; }
@@ -180,4 +205,8 @@ body.touch-on.logged-in .word-status { margin-top:6px; }
 @media(max-height:760px) and (min-width:701px) {
   body.touch-on.logged-in .touch-keys { gap:5px; margin-top:4px; }
   body.touch-on.logged-in .touch-key { height:44px; }
+  /* 手寫時對戰畫面縮小一點，寫字格才夠大 */
+  body.hand-on.logged-in .word-display { min-height:0; padding-block:6px; }
+  body.hand-on.logged-in .fighter { width:128px; height:174px; }
+  body.hand-on.logged-in .word-sprite { width:128px; height:128px; }
 }

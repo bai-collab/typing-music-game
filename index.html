@@ -27,6 +27,7 @@
      <p class="vocabulary-kicker">WORD BANK / SHEET</p>
      <h2 id="vocabulary-heading" class="vocabulary-heading">今日單字</h2>
     </div>
+    <button id="hand-toggle" type="button" class="sound-button" hidden>改用手寫</button>
     <label class="grade-control" for="grade-select"><span>年級</span> <select id="grade-select" aria-label="選擇年級"><option value="all">全部</option></select></label>
    </div>
    <div id="battle" class="word-display">
@@ -48,6 +49,16 @@
    </div>
    <p id="word-status" class="word-status" role="status">照著打出上面的英文單字</p>
    <div id="touch-keys" class="touch-keys" role="group" aria-label="觸控鍵盤，按了就算打字" hidden></div>
+   <div id="hand-pad" class="hand-pad" hidden>
+    <div id="hand-board" class="hand-board">
+     <canvas id="hand-canvas" role="img" aria-label="寫字格，用手指或觸控筆寫字母"></canvas>
+     <div id="hand-symbols" class="hand-symbols" hidden></div>
+    </div>
+    <div id="hand-side" class="hand-side">
+     <p id="hand-hint" role="status"></p>
+     <button id="hand-erase" type="button" class="sound-button">擦掉</button>
+    </div>
+   </div>
    <p id="record-status" class="record-status" role="status"></p>
    <button id="album-open" type="button" class="sound-button">我的圖鑑 <span id="album-count"></span></button>
    <button id="room-open" type="button" class="sound-button" disabled>我的房間</button>
@@ -71,7 +82,7 @@
    <div class="keyboard-topline">
     <div>
      <h2 class="keyboard-heading">完整音樂鍵盤</h2>
-     <p class="keyboard-hint">點這裡的按鍵只會發出聲音；要打單字，請用<span class="by-key">真的鍵盤</span><span class="by-touch">單字下面的觸控鍵盤</span></p>
+     <p class="keyboard-hint">點這裡的按鍵只會發出聲音；要打單字，請用<span class="by-key">真的鍵盤</span><span class="by-touch">單字下面的觸控鍵盤</span><span class="by-hand">單字下面的寫字格</span></p>
     </div>
     <button id="sound-toggle" type="button" class="sound-button" aria-pressed="false"> <span id="sound-on">♪ 聲音開啟</span> <span id="sound-off" class="hidden">♪ 聲音關閉</span> </button>
    </div>
@@ -298,6 +309,8 @@
   <script src="album.js"></script>
   <script src="room.js"></script>
   <script src="room-panel.js"></script>
+  <script src="handwriting.js"></script>
+  <script src="hand-pad.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
