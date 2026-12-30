@@ -1,6 +1,6 @@
 @echo off
-rem Boss battle launcher. Keep this file ASCII-only (cmd mis-parses multibyte lines under chcp 65001).
-rem All guidance text is printed by Node (boss\server.mjs).
+rem Boss battle for the whole class (scores saved as usual). Keep this file ASCII-only (cmd mis-parses multibyte lines under chcp 65001).
+rem Guidance text is printed by Node (boss\server.mjs); without Node, PowerShell prints the Chinese message.
 setlocal
 chcp 65001 >nul
 cd /d "%~dp0"
@@ -11,7 +11,7 @@ if not exist "boss\server.mjs" (
 )
 where node >nul 2>nul
 if errorlevel 1 (
-  echo Node.js not found. Please install Node.js 22 LTS from https://nodejs.org/ and run this file again.
+  "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command "Write-Host ([regex]::Unescape('\u627e\u4e0d\u5230 Node\u002ejs\uff0c\u5927\u9b54\u738b\u6253\u4e0d\u958b\u3002\n\u8acb\u5230 https://nodejs\u002eorg/ \u4e0b\u8f09 LTS \u7248\uff0822 \u4ee5\u4e0a\uff09\u5b89\u88dd\uff0c\u4e00\u8def\u6309\u300c\u4e0b\u4e00\u6b65\u300d\u3002\n\u88dd\u597d\u5f8c\uff0c\u518d\u96d9\u64ca\u9019\u500b\u6a94\u6848\u4e00\u6b21\u3002'))"
   pause
   exit /b 1
 )
@@ -20,5 +20,5 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-node boss\server.mjs
+node boss\server.mjs --class
 pause

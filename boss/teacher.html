@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>打大魔王｜老師畫面</title>
+  <link href="boss/teacher.css" rel="stylesheet">
+</head>
+<body>
+<header>
+  <h1>打大魔王　老師畫面</h1>
+  <p id="heading-info"></p>
+  <p id="save-note" hidden>成績存到 record.js 裡填的試算表，第一次用請先換成自己的</p>
+</header>
+<p id="offline" role="status" hidden>連不上服務。啟動大魔王的黑色視窗是不是關掉了？重新開啟後，這一頁會自己接回來。</p>
+
+<main>
+  <section id="lobby" hidden>
+    <div class="join">
+      <h2>學生打開這個網址</h2>
+      <div id="urls"></div>
+      <p id="url-note"></p>
+    </div>
+    <div class="who">
+      <h2 id="who-title">已進場</h2>
+      <ul id="who" class="seats"></ul>
+      <p id="link-note"></p>
+    </div>
+    <div class="settings">
+      <div class="picks">
+        <label>等級 <select id="level"></select><small>打贏會開下一級。</small></label>
+        <label>魔王血量 <select id="scale">
+          <option value="lowest">少很多（打贏不升級）</option><option value="low">少一點（打贏不升級）</option><option value="normal" selected>標準</option><option value="high">多一點</option><option value="highest">多很多</option>
+        </select><small id="scale-note"></small></label>
+        <label>徽章方向 <select id="style"></select><small id="style-note"></small></label>
+        <label>緊張程度 <select id="tension"></select><small id="tension-note"></small></label>
+      </div>
+      <div class="go">
+        <label>假同學 <select id="bots"></select></label>
+        <label>假同學速度 <select id="speed">
+          <option value="slow">慢（每秒 0.2 個字母）</option><option value="normal" selected>普通（每秒 0.3 個字母）</option><option value="fast">快（每秒 0.6 個字母）</option>
+        </select></label>
+        <details id="detail"><summary>徽章和作答秒數的詳細說明</summary><p id="detail-text"></p></details>
+        <button id="start" type="button" class="main">開始</button>
+      </div>
+    </div>
+    <p id="hint" role="status"></p>
+  </section>
+
+  <section id="playing" hidden>
+    <div class="top">
+      <div class="track"><div id="bar"></div></div>
+      <b id="hp"></b>
+      <b id="time"></b>
+    </div>
+    <div class="stage">
+      <div class="boss">
+        <canvas id="boss" aria-label="大魔王"></canvas>
+        <p id="mood"></p>
+      </div>
+      <div class="board">
+        <div id="alert" role="status"><p id="alert-main"></p><p id="alert-sub"></p></div>
+        <p id="down"></p>
+        <p id="doom" role="status" hidden></p>
+        <p id="shield-info"></p>
+        <button id="end-confirm" type="button" hidden>確定結束這一場（不算輸贏）</button>
+      </div>
+    </div>
+    <p class="foot"><span id="playing-info"></span> <span id="link-info"></span> <button id="end" type="button">結束這一場</button></p>
+  </section>
+
+  <section id="over" hidden>
+    <p id="over-title" role="status"></p>
+    <p id="over-text"></p>
+    <ul id="awards"></ul>
+    <p id="speed-text"></p>
+    <p id="advice"></p>
+    <p id="level-text"></p>
+    <button id="again" type="button" class="main">再打一場</button>
+  </section>
+</main>
+
+<script src="sprites.js"></script>
+<script src="sprites/battle.js"></script>
+<script src="sprite-view.js"></script>
+<script src="boss/teacher.js"></script>
+</body>
+</html>

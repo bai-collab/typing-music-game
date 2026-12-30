@@ -233,3 +233,60 @@ const MONSTERS = ['@slime', '@ghost', '@bat', '@mushroom', '@eyeball', '@cactus'
     SPRITES[name].outline = '#8fa3a8';
   }
 }
+
+// 全班一起打的大魔王（只有打大魔王的畫面會用；不放進 MONSTERS，單人練習的對手不會變）。
+// @boss 是平常的樣子，@boss-rage 是血量剩四分之一以下狂暴的樣子：同一個身形，換成紅色、腳邊冒火。
+{
+  const demon = tone => ({
+    size: [30, 21, 30],
+    swing: true,
+    at(x, y, z) {
+      const a = abs(x);
+      // 往上彎的大角
+      const horn = hypot(a - 5.5 - max(0, z - 21) * 0.95 + max(0, z - 26) * 1.5, y - 0.5);
+      if (z >= 19 && z <= 29 && horn < 2.4 - max(0, z - 22) * 0.22) return z >= 27 ? '#ffffff' : z % 3 ? '#ffe9a8' : '#d9b56a';
+      // 金王冠
+      if (z >= 25 && a <= 4 && y >= 1 && y <= 4) {
+        if (z === 25) return y > 2.5 && a < 1 ? '#e5483f' : '#e0a92e';
+        if (a < 1 && z <= 29 || abs(a - 3.5) < 0.6 && z <= 27) return '#ffd23f';
+      }
+      // 頭
+      if (inBall(x, y, z, 0, 1, 19.5, 6.8, 6, 5.6)) {
+        if (y > 4) {
+          const brow = z - 21.2 - (a - 3) * 0.55;
+          if (abs(brow) < 0.8 && a < 6) return '#1a1024';
+          if (hypot(a - 2.8, z - 20) < 1.7 && brow < 0) return hypot(a - 2.8, z - 20) < 0.8 ? '#ffffff' : tone.eye;
+          if (a <= 4.2 && z >= 15 && z <= 17) return (z === 17 || z === 15) && floor(a) % 2 === 0 ? '#ffffff' : '#3a0d1c';
+        }
+        return z > 22 ? tone.dark : tone.skin;
+      }
+      // 肩甲和尖刺
+      if (inBall(a, y, z, 9, 0, 14, 4.2, 4.4, 3.4)) return z > 15 ? '#8d99a6' : '#3a3352';
+      if (hypot(a - 10.5, y) < (21 - z) * 0.45 && z >= 16 && z <= 20) return '#ffe9a8';
+      // 翅膀
+      if (a > 6 && a <= 14.5 && abs(y + 6) <= 1) {
+        const top = 27 - abs(a - 11) * 1.3, low = 8 + abs((a - 6) % 4 - 2) * 1.6;
+        if (z <= top && z >= low) return z > top - 1.8 || (a - 6) % 4 < 0.9 ? tone.bone : tone.wing;
+      }
+      // 胸口寶石和身體盔甲
+      if (inBall(x, y, z, 0, 5.6, 10.5, 2.4, 1.8, 2.4)) return inBall(x, y, z, -0.6, 6.4, 11.2, 1) ? '#ffffff' : tone.gem;
+      if (inBall(x, y, z, 0, 0, 9, 8.4, 6.4, 7.6)) {
+        if (z >= 14) return '#ffd23f';
+        if (z >= 5 && z <= 6) return '#ffd23f';
+        return y > 3 && a < 6 ? '#4a4168' : '#2f2848';
+      }
+      // 大手和爪子
+      if (inBall(a, y, z, 11.5, 3, 7.5, 2.8, 3.2, 3)) return tone.skin;
+      if (abs(a - 11.5 - (floor(y) % 2)) < 2 && y >= 4 && y <= 8 && z >= 3 && z <= 5) return y > 6 ? '#ffffff' : tone.dark;
+      // 腳
+      if (inBall(a, y, z, 5, 1, 1.6, 3.6, 5, 2.8)) return y > 4.5 && z < 2 ? '#ffe9a8' : tone.dark;
+      if (tone.fire && hypot(a - 11.5, y - 2) < 3 - z * 0.5 + 0.8 * Math.sin(z * 2 + x) && z <= 4) return z < 2 ? '#ffd23f' : '#ff7a1f';
+      return null;
+    },
+    outline: tone.outline,
+  });
+  Object.assign(SPRITES, {
+    '@boss': demon({ skin: '#8a5bc8', dark: '#5b3a94', wing: '#a82f4a', bone: '#4a1f3c', eye: '#ff3b30', gem: '#58e0d8', outline: '#cdb8f0' }),
+    '@boss-rage': demon({ skin: '#e5483f', dark: '#a12b2b', wing: '#ff9a2e', bone: '#8a2f1f', eye: '#ffd23f', gem: '#fff6c4', outline: '#ffd23f', fire: true }),
+  });
+}

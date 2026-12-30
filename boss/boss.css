@@ -1,5 +1,7 @@
 /* 打大魔王的樣式。只有教師電腦的服務會載入，公開網頁不受影響。 */
-#boss-note[hidden], #boss-top[hidden], .boss-card[hidden], #boss-alert[hidden], #boss-net[hidden], #boss-trial[hidden] { display:none; }
+#boss-note[hidden], #boss-top[hidden], .boss-card[hidden], #boss-alert[hidden], #boss-net[hidden], #boss-trial[hidden], #boss-doom[hidden],
+#boss-pic[hidden], #boss-shield[hidden], .boss-settings[hidden], .boss-wait[hidden], .boss-login-note[hidden], #boss-broken[hidden],
+.boss-buttons button[hidden] { display:none; }
 
 /* 收掉頁首，對戰要看的東西不用捲動 */
 body.boss-on .page-header, body.boss-on .vocabulary-kicker { display:none; }
@@ -10,33 +12,56 @@ body.boss-on:not(.boss-playing) #weight-panel { display:none; }
 body.boss-playing #weight-toggle, body.boss-playing #weight-panel, body.boss-playing .vocabulary-heading { display:none; }
 #grade-select:disabled, #album-open[inert], #room-open[inert] { opacity:.45; cursor:default; }
 
-body.boss-playing #toast { display:none; } /* 試玩不存成績，對戰中也不跳徽章 */
-#boss-broken { color:#ffd84d; font-weight:700; }
-#boss-broken[hidden] { display:none; }
+body.boss-playing #toast { display:none; } /* 對戰中不跳徽章，免得擋到提示 */
+#boss-broken, .boss-login-note { color:#ffd84d; font-weight:700; }
 #boss-note button { margin-left:12px; padding:6px 18px; font-size:17px; font-weight:700; }
 #boss-note { margin-top:12px; padding:10px 18px; border-radius:12px; background:#ffd84d; color:#1b1b1b; font-size:20px; font-weight:700; }
 .boss-card.lost { border-left-color:#ff8a80; }
+#boss-ime[hidden], #boss-intro[hidden] { display:none; }
+#boss-ime { margin:6px 0 0; padding:6px 14px; border-radius:10px; background:#ffd84d; color:#1b1b1b; font-size:22px; font-weight:800; text-shadow:none; }
+/* 打到一半才進來的人先看兩條規則 */
+#boss-intro { position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; padding:24px;
+  background:rgba(9, 22, 26, .94); color:#ecf8e8; font-size:34px; font-weight:800; text-align:center; cursor:pointer; }
+#boss-intro .red { color:#ff8a80; }
+#boss-intro .yellow { color:#ffd84d; }
+#boss-intro small { font-size:22px; color:#c9f36b; }
+.boss-settings details { flex-basis:100%; color:#94aba9; font-size:15px; }
 .boss-card.lost .boss-title { color:#ff8a80; }
 
 /* 加入、等待開始、結束畫面 */
-.boss-card { margin-top:14px; padding:22px 24px; border-radius:12px; background:#12272b; border-left:3px solid #c9f36b; font-size:17px; }
+.boss-card { margin-top:14px; padding:18px 24px; border-radius:12px; background:#12272b; border-left:3px solid #c9f36b; font-size:17px; }
 .boss-card p { margin-top:8px; }
 .boss-card .boss-title { margin-top:0; font-size:28px; font-weight:800; color:#c9f36b; }
-.boss-how { margin:12px 0 0; padding-left:24px; line-height:1.8; font-size:18px; }
+.boss-how { margin:12px 0; padding-left:28px; line-height:1.8; font-size:22px; }
 .boss-how .red { color:#ff8a80; }
 .boss-how .yellow { color:#ffd84d; }
-.boss-buttons { display:flex; flex-wrap:wrap; gap:12px; margin-top:18px; }
+.boss-how .orange { color:#ffab4a; }
+.boss-how .blue { color:#8fdcff; }
+.boss-how .purple { color:#cfa8ff; }
+.boss-buttons { display:flex; flex-wrap:wrap; gap:12px; margin-top:14px; }
 .boss-buttons button { padding:10px 26px; font-weight:700; }
 .boss-buttons .boss-main { background:#c9f36b; border-color:#e4ff9f; color:#152a24; font-size:20px; }
 .boss-buttons button:disabled { opacity:.45; cursor:default; }
-.boss-settings { display:flex; flex-wrap:wrap; align-items:center; gap:10px 22px; margin-top:16px; }
+.boss-settings { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; margin-top:12px; }
 .boss-settings select { background:#294246; color:#ecf8e8; border:1px solid #516669; border-radius:8px; padding:6px 10px; }
+.boss-settings small { flex-basis:100%; color:#94aba9; }
+#boss-who { color:#94aba9; }
+.boss-wait { font-size:24px; font-weight:800; color:#ffd84d; }
+#boss-power { color:#b9d6d1; font-size:20px; font-weight:700; }
+#boss-awards { list-style:none; margin:10px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:10px; }
+#boss-awards:empty { display:none; }
+#boss-awards li { padding:8px 16px; border-radius:10px; background:#294246; font-size:19px; }
+#boss-awards li b { color:#ffd23f; }
+#boss-awards li.mine { background:#ffd84d; color:#1b1b1b; font-weight:800; }
+#boss-awards li.mine b { color:#1b1b1b; }
 
 /* 全班共用的魔王血條和剩餘時間 */
 #boss-top { display:flex; align-items:center; gap:12px; margin-top:12px; font-size:18px; white-space:nowrap; }
 .boss-track { flex:1; height:22px; border:3px solid #0b191d; border-radius:11px; background:#0b191d; overflow:hidden; }
 #boss-bar { height:100%; border-radius:8px; background:#ff5a4f; transition:width .3s; }
 #boss-time { min-width:88px; text-align:right; font-weight:800; }
+#boss-shield-state { font-size:15px; color:#8fdcff; }
+#boss-shield-state:empty { display:none; }
 
 /* 對戰區 */
 body.boss-playing #battle { margin-top:10px; min-height:322px; border:3px solid transparent; border-left-color:#c9f36b; padding-bottom:30px; }
@@ -44,6 +69,8 @@ body.boss-playing #battle > .fighter:nth-of-type(3), body:not(.boss-playing) .bo
 .boss-fighter { width:260px; height:286px; justify-self:end; align-items:center; }
 #boss-sprite { width:256px; height:256px; cursor:pointer; }
 #boss-mood { height:24px; font-weight:800; color:#ffd23f; white-space:nowrap; }
+body.boss-playing #battle.boss-enraged #boss-mood { color:#ff6a3d; font-size:22px; }
+body.boss-playing #battle.boss-enraged #boss-bar, body.boss-playing .boss-enraged #boss-bar { background:#ff8a1f; }
 #boss-speed { position:absolute; left:20px; bottom:6px; margin:0; color:#94aba9; font-size:13px; }
 body.boss-playing #battle.boss-stunned #boss-sprite { filter:grayscale(1) brightness(1.5); transform:rotate(12deg); }
 
@@ -52,25 +79,49 @@ body.boss-playing #battle.boss-stunned #boss-sprite { filter:grayscale(1) bright
 #boss-alert.quiet { visibility:hidden; }
 #boss-alert p { margin:0; }
 #boss-alert-main { font-size:28px; font-weight:800; line-height:1.3; }
-#boss-alert-sub { min-height:28px; font-size:19px; font-weight:700; }
+#boss-alert .boss-alert-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; min-height:30px; }
+#boss-alert-sub { font-size:19px; font-weight:700; }
+#boss-shield { padding:2px 16px; border:2px solid #062433; border-radius:999px; background:#8fdcff; color:#062433; font:800 18px/1.4 inherit; cursor:pointer; }
 #boss-alert.danger, #boss-alert.bad { background:#c62f26; color:#fff; }
 #boss-alert.call { background:#ffd84d; color:#1b1b1b; }
 #boss-alert.good { background:#c9f36b; color:#152a24; }
 #boss-alert.info { background:#294246; color:#eaf5f2; }
+#boss-alert.fire { background:#ff8a1f; color:#1b1206; }
+#boss-alert.ice { background:#8fdcff; color:#062433; }
+#boss-alert.fog { background:#4b2d6b; color:#f4ecff; border:3px dashed #cfa8ff; }
+#boss-alert.ghost { background:#d5dde0; color:#1d2a2e; border:3px dashed #5b6b70; }
+
+/* 各種狀況整個對戰區的樣子：顏色加框線樣式，關掉動畫效果時也看得出來 */
 body.boss-playing #battle.boss-call { border-color:#ffd84d; }
 body.boss-playing #battle.boss-aimed { border-color:#ff5a4f; border-width:6px; background:#4a161b; }
-body.boss-playing #battle.boss-aimed .battle-word { text-shadow:none; }
-body.boss-playing #battle.boss-aimed .word-letter, body.boss-playing #battle.boss-aimed .word-meaning { color:#f3dede; }
-body.boss-playing #battle.boss-aimed .word-letter.correct { color:#c9f36b; }
+body.boss-playing #battle.boss-fire { border:6px solid #ff8a1f; background:#3d220c; }
+body.boss-playing #battle.boss-ice { border:6px double #8fdcff; background:#123448; }
+body.boss-playing #battle.boss-dark { border:6px dashed #cfa8ff; background:#1c1028; }
+body.boss-playing #battle.boss-ghost { border:4px dashed #aab7bb; background:#262f33; }
+body.boss-playing #battle.boss-ghost #player-sprite { opacity:.3; filter:grayscale(1); }
+body.boss-playing #battle.boss-aimed .battle-word, body.boss-playing #battle.boss-fire .battle-word, body.boss-playing #battle.boss-ice .battle-word,
+body.boss-playing #battle.boss-dark .battle-word, body.boss-playing #battle.boss-ghost .battle-word { text-shadow:none; }
+body.boss-playing #battle.boss-aimed .word-letter, body.boss-playing #battle.boss-aimed .word-meaning, body.boss-playing #battle.boss-fire .word-letter,
+body.boss-playing #battle.boss-fire .word-meaning, body.boss-playing #battle.boss-ice .word-letter, body.boss-playing #battle.boss-ice .word-meaning,
+body.boss-playing #battle.boss-dark .word-letter, body.boss-playing #battle.boss-dark .word-meaning, body.boss-playing #battle.boss-ghost .word-letter { color:#f3eeee; }
+body.boss-playing #battle.boss-aimed .word-letter.correct, body.boss-playing #battle.boss-fire .word-letter.correct, body.boss-playing #battle.boss-ice .word-letter.correct,
+body.boss-playing #battle.boss-dark .word-letter.correct, body.boss-playing #battle.boss-ghost .word-letter.correct { color:#c9f36b; }
+
+/* 黑霧：沒打到的字母蓋成底線；卡住時露出下一個。圖放在中文下面 */
+body.boss-playing #battle #current-word.boss-fog .word-letter:not(.correct):not(.peek) { color:transparent; border-bottom:6px solid #cfa8ff; margin-right:6px; }
+#boss-pic { display:block; width:96px; height:96px; margin-top:4px; image-rendering:pixelated; cursor:pointer; }
 
 #boss-trial { display:flex; align-items:center; gap:10px; margin:6px 0 0; color:#94aba9; font-size:13px; }
 #boss-aimme { padding:5px 14px; border-style:dashed; }
 #boss-aimme:disabled { opacity:.5; cursor:default; }
-#boss-net { position:fixed; top:12px; left:50%; transform:translateX(-50%); z-index:5; padding:10px 26px; border-radius:999px; background:#ffd84d; color:#1b1b1b; font-size:20px; font-weight:800; white-space:nowrap; }
+#boss-net, #boss-doom { position:fixed; left:50%; transform:translateX(-50%); z-index:5; padding:10px 26px; border-radius:999px; font-weight:800; white-space:nowrap; }
+#boss-net { top:58px; background:#ffd84d; color:#1b1b1b; font-size:20px; }
+#boss-doom { top:8px; background:#c62f26; color:#fff; border:3px solid #ffd84d; font-size:22px; }
 
 @media(max-width:700px) {
   .boss-fighter { grid-column:1 / -1; width:200px; height:230px; justify-self:center; }
   #boss-sprite { width:200px; height:200px; }
   #boss-top { flex-wrap:wrap; }
+  #boss-net, #boss-doom { white-space:normal; width:90%; }
 }
 @media(prefers-reduced-motion:reduce) { #boss-bar { transition:none; } }
