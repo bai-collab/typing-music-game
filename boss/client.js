@@ -35,6 +35,7 @@ window.createBoss = game => {
   const named = name => (/\d$/.test(name) ? `${name} ` : name);
 
   // ---------- 畫面元件 ----------
+  const ACT = '<span class="no-hand">打</span><span class="by-hand">寫</span>'; // 說明文字裡的動詞跟著輸入方式換
   const make = (html, place, parent) => {
     const holder = document.createElement('template');
     holder.innerHTML = html.trim();
@@ -57,11 +58,11 @@ window.createBoss = game => {
     <p id="boss-wait" class="boss-wait" hidden>等老師按開始。</p>
     <p id="boss-power"></p>
     <ul class="boss-how">
-      <li>照著英文單字打，打對一個字母魔王就扣血。5 分鐘內打倒牠，全班就贏。</li>
-      <li>畫面變<b class="red">紅色</b>：魔王瞄準你了，快打完換上來的短字，沒打完少 1 顆愛心。</li>
-      <li>畫面變<b class="yellow">黃色</b>：同學被瞄準或倒下了，按 <b>Enter<span class="by-touch"> 救人</span></b> 再打完短字就能幫他。</li>
-      <li><b class="orange">火焰</b>、<b class="blue">冰凍</b>、<b class="purple">黑霧</b>：全班都換一個字，時間內打完才不會受傷。</li>
-      <li>愛心沒了會倒下：繼續打字就能站起來。太多人倒下、來不及站起來，就輸了。</li>
+      <li>照著英文單字${ACT}，${ACT}對一個字母魔王就扣血。5 分鐘內打倒牠，全班就贏。</li>
+      <li>畫面變<b class="red">紅色</b>：魔王瞄準你了，快${ACT}完換上來的短字，沒${ACT}完少 1 顆愛心。</li>
+      <li>畫面變<b class="yellow">黃色</b>：同學被瞄準或倒下了，按<b><span class="no-hand"> Enter<span class="by-touch"> 救人</span> </span><span class="by-hand">「救人」</span></b>再${ACT}完短字就能幫他。</li>
+      <li><b class="orange">火焰</b>、<b class="blue">冰凍</b>、<b class="purple">黑霧</b>：全班都換一個字，時間內${ACT}完才不會受傷。</li>
+      <li>愛心沒了會倒下：繼續${ACT}字就能站起來。太多人倒下、來不及站起來，就輸了。</li>
     </ul>
     <p id="boss-who"></p>
     <div class="boss-settings" id="boss-settings" hidden><b>試玩設定</b>
@@ -103,8 +104,8 @@ window.createBoss = game => {
   make(`<canvas id="boss-pic" role="img" aria-label="這個字的圖" hidden></canvas>`, null, wordBox);
   make(`<p id="boss-ime" role="status" hidden>請切成英文輸入（按 Shift）</p>`, currentWordBox.nextSibling, currentWordBox.parentNode);
   make(`<div id="boss-intro" role="status" hidden>
-    <p><b class="red">紅色</b>：魔王瞄準你，快打完換上來的短字。</p>
-    <p><b class="yellow">黃色</b>：同學需要幫忙，按 <b>Enter<span class="by-touch"> 救人</span></b>。</p>
+    <p><b class="red">紅色</b>：魔王瞄準你，快${ACT}完換上來的短字。</p>
+    <p><b class="yellow">黃色</b>：同學需要幫忙，按<b><span class="no-hand"> Enter<span class="by-touch"> 救人</span></span><span class="by-hand">「救人」</span></b>。</p>
     <small>點一下畫面或按任意鍵開始（5 秒後自動開始）</small></div>`, null, document.body);
   make(`<div class="fighter boss-fighter">
     <p id="boss-mood"></p><canvas id="boss-sprite" class="word-sprite" role="img" aria-label="大魔王"></canvas>
@@ -314,7 +315,7 @@ window.createBoss = game => {
       answered = new Set();
       shown = { aim: state.last?.id ?? 0, area: state.lastArea?.id ?? 0, revive: state.lastRevive?.id ?? 0 };
       raged = state.enraged;
-      notice = { tone: 'info', main: '開打了！打對字母就能打魔王', until: Date.now() + 5000,
+      notice = { tone: 'info', main: `開打了！${verb()}對字母就能打魔王`, until: Date.now() + 5000,
         sub: `你有 ${me.maxHp} 顆愛心` };
       gradeSelect.value = me.grade;
       if (!view) view = createSpriteView(find('boss-sprite'), 0.6);
@@ -466,8 +467,8 @@ window.createBoss = game => {
     game.holdWord(word);
     if (temp.kind === 'fog') picture.show(word.word);
     clearTimeout(statusTimer);
-    wordStatus.textContent = role === 'defend' ? '打完這個短字就能擋下' : role === 'area' ? '打完這個字，才不會受傷'
-      : role === 'revive' ? '打完這個短字就站起來' : '打完這個短字幫忙救人';
+    wordStatus.textContent = role === 'defend' ? `${verb()}完這個短字就能擋下` : role === 'area' ? `${verb()}完這個字，才不會受傷`
+      : role === 'revive' ? `${verb()}完這個短字就站起來` : `${verb()}完這個短字幫忙救人`;
     bufferUntil = Date.now() + config.SWITCH_BUFFER_MS;
   }
 
@@ -488,7 +489,7 @@ window.createBoss = game => {
       if (!temp && mode === 'joined' && phase === 'playing') wordStatus.textContent = fighterText();
     }, STATUS_MS);
   }
-  const fighterText = () => (state.me.down ? `倒下了：打字不會扣魔王血，打對 ${state.me.down.reviveLeft} 個字就復活` : '照著上面的英文單字打，每個字母都會打到魔王');
+  const fighterText = () => (state.me.down ? `倒下了：${verb()}字不會扣魔王血，${verb()}對 ${state.me.down.reviveLeft} 個字就復活` : `照著上面的英文單字${verb()}，每個字母都會打到魔王`);
 
   function releaseLater(id, delay) {
     setTimeout(() => {
@@ -607,38 +608,43 @@ window.createBoss = game => {
     return `每秒打對 ${(time >= 1 ? correct / time : 0).toFixed(1)} 個字母`;
   }
 
+  const verb = () => (document.body.classList.contains('hand-on') ? '寫' : '打'); // 說法跟著輸入方式換
+  const said = text => text.replace('打完', `${verb()}完`);
+  // 提示裡救人要按什麼：手寫時是寫字格旁邊的「救人」按鈕。
+  const helpKey = () => (document.body.classList.contains('hand-on') ? '「救人」' : ' Enter ');
+
   // 單字旁邊的大提示：回傳 [顏色, 大字, 小字, 按 Enter 會救誰]。
   function alertNow() {
     const { aim, area, me } = state;
     const people = (need, helped) => `再 ${Math.max(1, need - helped)} 個人打完就`;
     if (temp && !temp.finished) {
       const left = `剩 ${secondsLeft(temp.until)} 秒`;
-      if (temp.role === 'defend') return ['danger', '魔王瞄準你！快打完這個字', left];
-      if (temp.role === 'area') return [temp.kind, KINDS[temp.kind].now, left];
-      if (temp.role === 'revive') return ['ghost', '你倒下了！打完短字就站起來', ''];
-      if (temp.role === 'rescue') return ['call', `去救 ${named(temp.name)}！打完這個字`, `${left}　${aim ? `${people(aim.need, aim.helped)}救到` : ''}`];
+      if (temp.role === 'defend') return ['danger', `魔王瞄準你！快${verb()}完這個字`, left];
+      if (temp.role === 'area') return [temp.kind, said(KINDS[temp.kind].now), left];
+      if (temp.role === 'revive') return ['ghost', `你倒下了！${verb()}完短字就站起來`, ''];
+      if (temp.role === 'rescue') return ['call', `去救 ${named(temp.name)}！${verb()}完這個字`, `${left}　${aim ? `${people(aim.need, aim.helped)}救到` : ''}`];
       const ghost = state.ghosts.find(item => item.id === temp.id);
-      return ['call', `去扶 ${named(temp.name)}起來！打完這個字`, `${left}　${ghost ? `${people(ghost.need, ghost.helped)}復活` : ''}`];
+      return ['call', `去扶 ${named(temp.name)}起來！${verb()}完這個字`, `${left}　${ghost ? `${people(ghost.need, ghost.helped)}復活` : ''}`];
     }
     if (aim?.mine) {
-      return answered.has(aim.id) ? ['good', '打完了！', '擋住魔王！'] : ['danger', '時間到了！', '結果馬上出來…'];
+      return answered.has(aim.id) ? ['good', `${verb()}完了！`, '擋住魔王！'] : ['danger', '時間到了！', '結果馬上出來…'];
     }
     if (me.down) {
-      const saved = me.down.helped ? `同學正在救你（${me.down.helped} / ${me.down.need} 人）` : me.down.need ? '同學按 Enter 也能救你' : '';
-      return ['ghost', `你倒下了！再打對 ${me.down.reviveLeft} 個字就復活`, saved];
+      const saved = me.down.helped ? `同學正在救你（${me.down.helped} / ${me.down.need} 人）` : me.down.need ? `同學按${helpKey()}也能救你` : '';
+      return ['ghost', `你倒下了！再${verb()}對 ${me.down.reviveLeft} 個字就復活`, saved];
     }
     if (area) {
       const kind = KINDS[area.kind];
       const hint = typeof kind.hint === 'function' ? kind.hint(area.word.word.split('(')[0].trim().length) : kind.hint;
-      if (area.state === 'warn') return [area.kind, `${kind.warn} ${Math.ceil(area.warnMs / 1000)}`, hint];
-      if (area.iDone || answered.has(area.id)) return ['good', '打完了！你不會受傷', '等其他同學打完…'];
+      if (area.state === 'warn') return [area.kind, `${kind.warn} ${Math.ceil(area.warnMs / 1000)}`, said(hint)];
+      if (area.iDone || answered.has(area.id)) return ['good', `${verb()}完了！你不會受傷`, '等其他同學完成…'];
       return [area.kind, `${kind.name}！時間到了`, '結果馬上出來…'];
     }
     const target = rescueTarget();
     if (target?.aim) {
-      return ['call', `魔王鎖定 ${named(aim.name)}！按 Enter 去救`, `剩 ${secondsLeft(aimEnd)} 秒　${people(aim.need, aim.helped)}救到`, target];
+      return ['call', `魔王鎖定 ${named(aim.name)}！按${helpKey()}去救`, `剩 ${secondsLeft(aimEnd)} 秒　${people(aim.need, aim.helped)}救到`, target];
     }
-    const fallen = target && `${named(target.ghost.name)}倒下了！按 Enter 去救`;
+    const fallen = target && `${named(target.ghost.name)}倒下了！按${helpKey()}去救`;
     if (target && (aim || !fresh())) return ['call', fallen, `${people(target.ghost.need, target.ghost.helped)}復活`, target];
     if (aim) {
       if (answered.has(aim.id) || aim.iHelped) return ['call', '你的救援完成了！', `${named(aim.name)}　${people(aim.need, aim.helped)}救到`];
@@ -694,7 +700,7 @@ window.createBoss = game => {
     const doom = find('boss-doom');
     doom.hidden = !state.doomMs;
     if (state.doomMs) {
-      const seconds = Math.ceil(state.doomMs / 1000), act = me.down ? '快打字站起來' : '按 Enter 救人';
+      const seconds = Math.ceil(state.doomMs / 1000), act = me.down ? `快${verb()}字站起來` : document.body.classList.contains('hand-on') ? '按「救人」' : '按 Enter 救人';
       say('boss-doom', state.present > 2 ? `過半的人倒下了！${seconds} 秒內沒救回來就輸了　${act}`
         : `${me.down ? '你' : '同學'}倒下了！${seconds} 秒內要站起來，不然就輸了　${act}`);
     }
@@ -860,6 +866,9 @@ window.createBoss = game => {
       return Boolean(temp?.finished);
     },
     forgive: () => mode === 'joined' && Date.now() < bufferUntil,
+    // 手寫寫字格用：打大魔王時現在寫了也不會算（還沒開打、規則卡開著、剛打完正要換回原本的字）。
+    blocked: () => mode !== 'off' && (mode !== 'joined' || phase !== 'playing' || !find('boss-intro').hidden || Boolean(temp?.finished)),
+    hiding: () => temp?.kind === 'fog', // 黑霧：寫字格不能透露要寫哪個字母
     missText(expected) {
       if (mode !== 'joined' || phase !== 'playing') return null;
       return expected === ' ' ? '這裡是空格，要按空白鍵' : '字母不符，請依序輸入上方單字';
@@ -870,7 +879,7 @@ window.createBoss = game => {
       if (mode !== 'joined' || phase !== 'playing') return null;
       counts.words += 1;
       if (!temp) slipped = false;
-      return temp ? '打完了！' : state.me.down ? '打完一個字！' : '魔王扣血了！';
+      return temp ? `${verb()}完了！` : state.me.down ? `${verb()}完一個字！` : '魔王扣血了！';
     },
     tempDone() {
       if (!temp || temp.finished) return;

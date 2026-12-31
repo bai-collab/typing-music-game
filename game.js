@@ -41,7 +41,8 @@ let parked = null; // 接點三：暫時換成防禦單字時，打到一半的�
 
 // ---------- 手寫寫字格的接點 ----------
 const handPad = createHandPad({
-  now: () => ({ word: activeWord, index: typedCount, ready: gameStarted && !battle().isOver() && !document.querySelector('dialog[open]') }),
+  now: () => ({ word: activeWord, index: typedCount, secret: Boolean(boss?.hiding()),
+    ready: gameStarted && !battle().isOver() && !document.querySelector('dialog[open]') && !boss?.blocked() }),
   send: tapKey,
   changed: open => showTouchKeys(open),
   unclear: () => { wordStatus.textContent = `已完成 ${typedCount} / ${activeWord.target.length} 個字母`; }, // 蓋掉上次的「字母不符」，看不清楚不算錯
@@ -52,6 +53,7 @@ function restartWords() {
   clearTimeout(nextWordTimer);
   parked = null;
   nextWord();
+  handPad.swapped(false);
 }
 
 // 接點三：換成臨時單字。
@@ -62,6 +64,7 @@ function holdWord({ grade, word }) {
       letters: [...currentWord.childNodes], meaning: byId('current-meaning').textContent };
   }
   showWord(vocabulary.find(item => item.grade === grade && item.word === word));
+  handPad.swapped();
 }
 
 // 接點三：完整換回原本的字，已打對的字母、錯誤次數和已用時間都照舊。
@@ -71,12 +74,13 @@ function releaseWord() {
   const { letters, meaning, heldAt, ...saved } = parked;
   parked = null;
   ({ activeWord, typedCount, wrongKeys, wordStartedAt } = saved);
-  if (typedCount === activeWord.target.length) return nextWord(); // 被打斷前剛好打完
+  if (typedCount === activeWord.target.length) { nextWord(); return handPad.swapped(); } // 被打斷前剛好打完
   wordStartedAt += Date.now() - heldAt;
   currentWord.replaceChildren(...letters);
   byId('current-meaning').textContent = meaning;
-  wordStatus.textContent = '回到剛才的字，繼續打';
+  wordStatus.textContent = `回到剛才的字，繼續${verb()}`;
   handPad.reset();
+  handPad.swapped();
 }
 
 // 接點四：對戰中鎖住年級，關閉並停用圖鑑和房間視窗。

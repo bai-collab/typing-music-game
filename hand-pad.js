@@ -1,12 +1,14 @@
-// 手寫寫字格（觸控裝置的「自己練習」）。辨認在 handwriting.js，這裡只管畫筆跡、什麼時候下判斷、手掌和觸控筆。
+// 手寫寫字格（觸控裝置的「自己練習」和打大魔王）。辨認在 handwriting.js，這裡只管畫筆跡、什麼時候下判斷、手掌和觸控筆。
 // 寫對或寫錯都送出和觸控鍵盤一樣的按鍵，聲音、對戰、圖鑑和存檔全部沿用打字的程式。筆跡只留在記憶體，不存檔、不上傳。
 //
 // createHandPad({ now, send, changed, unclear })
-//   now()：{ word 現在的單字物件, index 打對幾個字母, ready 現在能不能收筆畫 }
+//   now()：{ word 現在的單字物件, index 打對幾個字母, ready 現在能不能收筆畫, secret 要不要藏住該寫哪個字母（黑霧） }
 //   send(key)：按一下觸控鍵盤的那個鍵；changed(open)：換了輸入方式（手寫／鍵盤），open 是換完要不要打開；unclear()：看不清楚（不算錯）。
 function createHandPad({ now, send, changed, unclear }) {
   const WAIT_MS = 800;        // 不像目標時，停筆這麼久沒再寫才下判斷
   const CAPITAL_MS = 400;     // 大寫筆畫多，像了也先等一下
+  const SWAP_MS = 1000;       // 寫到一半單字換掉後，這段時間不收筆畫：手還會照習慣把舊字母補完
+  const PALM_MS = 700;        // 筆離開這麼久以內，手指碰到「救人」當成手掌
   const PEN_ONLY_MS = 10000;  // 用過觸控筆以後這段時間不認手指，免得手掌亂畫
   const SYMBOLS = { ' ': '空白鍵', "'": "'", '-': '-', '/': '/' }; // 單字裡不是字母的，用點的
   // 寫法還沒寫完就可能先過關的字母（o 的右半邊、u 的右豎、w 和 M 的最後一筆、大寫 I 的兩橫）。
@@ -14,15 +16,18 @@ function createHandPad({ now, send, changed, unclear }) {
   const find = id => document.getElementById(id);
   const area = find('hand-pad'), board = find('hand-board'), canvas = find('hand-canvas'), pen = canvas.getContext('2d');
   const symbols = find('hand-symbols'), hint = find('hand-hint'), toggle = find('hand-toggle'), side = find('hand-side');
+  const gradeControl = document.querySelector('.grade-control');
 
   let hand = false;              // 現在選的是不是手寫
   let strokes = [], current = null, activeId = null, activeType = '', inkType = '';
-  let verdict = null, timer, flashTimer, penAt = -Infinity;
+  let verdict = null, timer, flashTimer, quietTimer, penAt = -Infinity;
   let seen = {}, fails = 0;      // 上次看到的單字和位置；這個字母沒寫成幾次
   let width = 0, height = 0;
   let last = null;               // 剛過關的字母和它的筆畫
   let spare = 0;                 // 格子裡前幾筆也可能是上一個字母剩下的
   let doubt = false;             // 字母分界不確定：這時判錯不扣
+  let busy = false, quietUntil = 0; // 換單字時格子裡有沒有寫到一半的；到什麼時候以前不收筆畫
+  let fresh = false;             // 打大魔王剛換單字、還沒寫對過：第一次寫錯不算
 
   const letter = (offset = 0) => { const { word, index } = now(); return word?.target[index + offset] ?? ''; };
   const isLetter = text => /^[a-z]$/i.test(text);
@@ -30,10 +35,11 @@ function createHandPad({ now, send, changed, unclear }) {
   const like = (lines, target) => Handwriting.judge(lines, target).result;
   const fits = (lines, target) => ['match', 'partial'].includes(like(lines, target));
   const forget = () => { last = null; spare = 0; doubt = false; };
+  const again = () => (now().secret ? '' : ` ${letter()}`); // 「請再寫一次」後面要不要寫出字母
   const say = text => { if (hint.textContent !== text) hint.textContent = text; };
   const idle = () => {
     const next = letter();
-    say(!next ? '' : isLetter(next) ? `在格子裡寫 ${next}` : `點按鈕：${SYMBOLS[next]}`);
+    say(!next ? '' : !isLetter(next) ? `點按鈕：${SYMBOLS[next]}` : now().secret ? '看圖和中文，寫下一個字母' : `在格子裡寫 ${next}`);
   };
 
   // ---------- 畫面 ----------
@@ -55,7 +61,7 @@ function createHandPad({ now, send, changed, unclear }) {
 
   // 同一個字母兩次沒寫成，畫淺灰範例字讓人照著描。
   function example() {
-    if (fails < 2 || !isLetter(letter())) return [];
+    if (fails < 2 || !isLetter(letter()) || now().secret) return [];
     const shape = Handwriting.example(letter()), xs = shape.flat().map(p => p.x);
     const unit = height * 0.25, middle = (Math.min(...xs) + Math.max(...xs)) / 2;
     return shape.map(stroke => stroke.map(p => ({ x: width / 2 + (p.x - middle) * unit, y: rowY(p.y) })));
@@ -75,10 +81,11 @@ function createHandPad({ now, send, changed, unclear }) {
 
   // 寫字格高度：把螢幕剩下的高度用掉，最少 230、最多 440。窄畫面時按鈕排在下面，要留位置給它。
   function fit() {
-    if (area.hidden) return;
+    if (area.hidden || !area.offsetHeight) return; // 選模式、等待和結束卡片時整格藏起來，量不到
     const top = board.getBoundingClientRect().top + window.scrollY;
     const below = getComputedStyle(area).flexDirection === 'column' ? side.offsetHeight + 12 : 0;
-    const tall = `${Math.floor(Math.max(230, Math.min(440, window.innerHeight - top - 10 - below)))}px`;
+    const least = document.body.classList.contains('boss-playing') ? 190 : 230; // 打大魔王上面東西多，矮一點
+    const tall = `${Math.floor(Math.max(least, Math.min(440, window.innerHeight - top - 10 - below)))}px`;
     if (board.style.height !== tall) board.style.height = tall;
     const ratio = window.devicePixelRatio || 1;
     // 寫字格大小明顯變了（轉螢幕、分割畫面），寫到一半的筆跡位置就不對了：清掉，不扣。
@@ -109,8 +116,10 @@ function createHandPad({ now, send, changed, unclear }) {
   function sync(force) {
     const { word, index } = now();
     if (!force && word === seen.word && index === seen.index) return;
+    if (word === seen.word && index > seen.index) fresh = false; // 寫對（或打對）一個字母了
     seen = { word, index };
     fails = 0;
+    busy = Boolean(strokes.length || current);
     clear();
     symbols.hidden = !letter() || isLetter(letter());
     for (const key of symbols.children) key.hidden = key.dataset.sym !== letter(); // 只放現在要點的那一個，免得誤碰
@@ -120,6 +129,8 @@ function createHandPad({ now, send, changed, unclear }) {
 
   // 寫對了：先清格子（下一個字母可以馬上寫），閃一下綠邊，再按鍵。
   function pass() {
+    // 中斷的筆畫重新等判斷時也會走到這裡：現在不能收（打大魔王正要換回原本的字），就不要閃綠邊又沒算到。
+    if (!ready()) { clear(); draw(); return; }
     const key = letter().toLowerCase();
     const passed = { letter: letter(), strokes };
     const carry = spare > 0 && strokes.length === spare; // 只靠不確定的筆畫就過了：下一個字母也先不扣
@@ -189,7 +200,9 @@ function createHandPad({ now, send, changed, unclear }) {
     const dot = strokes.length === 1 && /^[ij]$/.test(letter()) && strokes[0].every(p => Math.hypot(p.x - strokes[0][0].x, p.y - strokes[0][0].y) < 18);
     if (result === 'partial' || dot) return say('還沒寫完嗎？接著寫，或按擦掉重寫'); // 不算錯，筆跡留著
     clear();
-    if (doubt) { forget(); say(`請再寫一次 ${letter()}`); draw(); return; } // 分不清是誰的筆畫：丟掉就好，不扣、不算一次
+    if (doubt) { forget(); say(`請再寫一次${again()}`); draw(); return; } // 分不清是誰的筆畫：丟掉就好，不扣、不算一次
+    // 單字突然換掉，可能還在寫舊的字母：不送按鍵、不扣、不算一次
+    if (result === 'other' && fresh) { fresh = false; say(`換字了，請再寫一次${again()}`); draw(); return; }
     fails += 1;
     if (result === 'other') send(best); // 和按錯鍵一樣
     else unclear();
@@ -215,7 +228,7 @@ function createHandPad({ now, send, changed, unclear }) {
       current = null;
       activeId = null;
     }
-    if (!ready()) return;
+    if (!ready() || performance.now() < quietUntil) return;
     // 之前手指畫的可能是手掌（已經像目標的除外）。
     if (type === 'pen' && inkType === 'touch' && verdict?.result !== 'match') {
       strokes = [];
@@ -285,18 +298,33 @@ function createHandPad({ now, send, changed, unclear }) {
   }
 
   // ---------- 按鈕 ----------
+  // 符號按鈕：手指一碰就按（和觸控鍵盤一樣）。
+  function onPress(button, press) {
+    button.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      if (event.button === 0) press();
+    });
+    button.addEventListener('click', event => { if (event.detail === 0) press(); }); // 輔助工具的點擊
+  }
+
+  // 打大魔王的「救人」：和觸控鍵盤的 Enter 一樣。自己要換字的，先擦掉寫到一半的，換了字馬上就能寫。
+  // 放開才算，而且剛用過筆時不認手指：右手拿筆寫字，手掌常靠在這顆按鈕上。
+  let helpType = '';
+  find('hand-help').addEventListener('pointerdown', event => { helpType = event.pointerType; });
+  find('hand-help').addEventListener('click', event => {
+    event.currentTarget.blur();
+    if (event.detail && helpType === 'touch' && (activeType === 'pen' && activeId !== null || performance.now() - penAt < PALM_MS)) return;
+    if (document.body.classList.contains('boss-can-help')) { clear(); draw(); }
+    send('Enter');
+  });
+
   symbols.append(...Object.entries(SYMBOLS).map(([key, label]) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'touch-key';
     button.dataset.sym = key;
     button.textContent = label;
-    const press = () => { if (now().ready) send(key); };
-    button.addEventListener('pointerdown', event => {
-      event.preventDefault();
-      if (event.button === 0) press();
-    });
-    button.addEventListener('click', event => { if (event.detail === 0) press(); }); // 輔助工具的點擊
+    onPress(button, () => { if (now().ready) send(key); });
     return button;
   }));
 
@@ -318,10 +346,15 @@ function createHandPad({ now, send, changed, unclear }) {
   }
   toggle.addEventListener('click', () => { toggle.blur(); setHand(!hand); });
 
-  // 打大魔王不能用手寫：自動換回觸控鍵盤（寫字格原本收著，鍵盤也收著）。
-  new MutationObserver(() => {
-    if (hand && document.body.classList.contains('boss-on')) setHand(false, !area.hidden);
-  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  // 換鍵盤的按鈕放在不用捲動就按得到的地方：寫字格開著放格子旁邊；收起來放回年級選單左邊。
+  // 用觸控鍵盤打大魔王時，年級那一列收掉了，改放在單字下面那行的右邊。
+  function place() {
+    if (!area.hidden) { if (toggle.parentNode !== side) side.append(toggle); return; }
+    const classes = document.body.classList;
+    const next = classes.contains('boss-playing') && classes.contains('touch-on') ? find('word-status') : gradeControl;
+    if (toggle.nextElementSibling !== next) next.before(toggle);
+  }
+  new MutationObserver(place).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   // 圖鑑、房間、結束視窗打開時，寫到一半的不算。
   new MutationObserver(() => { clear(); forget(); if (!area.hidden) draw(); })
     .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
@@ -333,12 +366,23 @@ function createHandPad({ now, send, changed, unclear }) {
   return {
     active: () => hand,
     enable() { toggle.hidden = false; },
+    // 打大魔王換單字（on），或重新開始出題（false）。
+    swapped(on = true) {
+      forget(); // 上一個字留下的筆畫不能算到新的字
+      fresh = on;
+      const quiet = on && (busy || performance.now() < quietUntil); // 這段時間又換一次，就重新算
+      quietUntil = quiet ? performance.now() + SWAP_MS : 0;
+      clearTimeout(quietTimer);
+      board.classList.toggle('wait', quiet);
+      if (!area.hidden) idle();
+      if (!quiet) return;
+      say('換字了，等一下');
+      quietTimer = setTimeout(() => { board.classList.remove('wait'); idle(); }, SWAP_MS);
+    },
     show(on) {
       if (area.hidden === !on) return;
       area.hidden = !on;
-      // 寫字格開著時，換鍵盤的按鈕放在格子旁邊；收起來就放回年級選單左邊。兩邊都不用捲動就按得到。
-      if (on) side.append(toggle);
-      else document.querySelector('.grade-control').before(toggle);
+      place();
       clear();
       forget();
       width = 0; // 重新打開不算「大小變了」

@@ -160,13 +160,15 @@ body { margin:0; background:#0b191d; line-height:1.5; font-family:'DM Sans',sans
 .touch-key[data-key="Enter"] { display:none; flex-grow:3; max-width:200px; font-size:18px; opacity:.5; }
 body.boss-can-help .touch-key[data-key="Enter"] { opacity:1; background:#ffd84d; color:#1b1b1b; }
 body.boss-playing .touch-key[data-key="Enter"] { display:block; }
-body.boss-on:not(.boss-playing) .touch-keys, body.boss-on:not(.boss-playing) #touch-toggle { display:none; }
+body.boss-on:not(.boss-playing) .touch-keys, body.boss-on:not(.boss-playing) #touch-toggle,
+body.boss-on:not(.boss-playing) .hand-pad, body.boss-on:not(.boss-playing) #hand-toggle { display:none; }
 #touch-toggle { margin-top:16px; margin-right:8px; padding:8px 16px; font-weight:600; }
 
 /* 手寫寫字格：左邊四線格（高度由 hand-pad.js 照螢幕調整），右邊提示和按鈕 */
 .hand-pad { display:flex; gap:12px; margin:8px 0 10px; }
-.hand-pad[hidden], .hand-symbols[hidden], #hand-toggle[hidden], body.boss-on #hand-toggle { display:none; }
+.hand-pad[hidden], .hand-symbols[hidden], #hand-toggle[hidden] { display:none; }
 .hand-board { position:relative; flex:1; min-width:320px; height:260px; border:2px solid #385155; border-radius:16px; background:#12272b; overflow:hidden; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+.hand-board.wait { opacity:.35; } /* 剛換字，先不收筆畫 */
 .hand-board.good { border-color:#c9f36b; box-shadow:0 0 24px #c9f36b66; }
 #hand-canvas { display:block; width:100%; height:100%; touch-action:none; cursor:crosshair; }
 .hand-symbols { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:12px; padding:12px; background:#12272b; }
@@ -179,6 +181,10 @@ body.boss-on:not(.boss-playing) .touch-keys, body.boss-on:not(.boss-playing) #to
 .hand-side .sound-button { padding:12px 8px; font-size:18px; font-weight:700; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
 #hand-toggle { margin-left:auto; padding:4px 16px; font-weight:600; }
 .hand-side #hand-toggle { margin:0; }
+/* 「救人」只有打大魔王時出現；沒有人要救時變淡，位置留著才不會跳動 */
+#hand-help { display:none; }
+body.boss-playing #hand-help { display:block; opacity:.5; }
+body.boss-can-help #hand-help { opacity:1; background:#ffd84d; color:#1b1b1b; }
 /* 窄畫面（手機、分割畫面）：按鈕排到寫字格下面 */
 @media(max-width:640px) {
   .hand-pad { flex-direction:column; }

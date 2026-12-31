@@ -147,6 +147,18 @@ body.touch-on.boss-playing .vocabulary-topline { display:none; }
   body.touch-on.boss-playing #boss-pic { width:64px; height:64px; }
   body.touch-on.boss-playing .word-english { font-size:40px; line-height:1.3; }
 }
+/* 手寫打大魔王：橫放時對戰區再矮一點，右邊的提示和按鈕縮小，寫字格和三顆按鈕才能同時看到 */
+body.hand-on .no-hand { display:none; }
+@media(max-height:760px) and (min-width:901px) {
+  body.hand-on.boss-playing #battle { min-height:286px; }
+}
+@media(min-width:701px) {
+  body.boss-playing .hand-side { width:180px; gap:8px; }
+  body.boss-playing .hand-side #hand-hint { height:72px; font-size:17px; line-height:1.4; }
+  body.boss-playing .hand-side .sound-button { padding:6px 8px; }
+}
+/* 用觸控鍵盤打大魔王時，「改用手寫」放在單字下面那行的右邊，不多佔高度 */
+body.boss-playing.touch-on .vocabulary-panel > #hand-toggle { float:right; margin:3px 0 0 12px; padding:1px 12px; font-size:15px; }
 /* 改成自己練習時的黃色提示：縮成一小行，才不會把鍵盤擠出畫面 */
 body.touch-on #boss-note { margin-top:6px; padding:3px 12px; font-size:15px; }
 body.touch-on #boss-note button { padding:1px 12px; font-size:15px; }
